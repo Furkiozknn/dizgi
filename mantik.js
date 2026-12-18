@@ -508,6 +508,16 @@ class Game {
   drain() { const e = this.events; this.events = []; return e; }
 }
 
+// Eşli mod: tek klavyede iki oyuncu. Fiziksel tuş konumu (KeyboardEvent.code) düzenden bağımsızdır;
+// kod yoksa (sanal klavye, metin girişi) Türkçe Q düzenine göre harften karar verilir. 0 = sol, 1 = sağ.
+const LEFT_CODES = new Set(['Backquote', 'IntlBackslash', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
+  'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB']);
+const LEFT_CHARS = new Set('"<>12345qwertasdfgzxcvb');
+function keySide(code, ch) {
+  if (code && /^(Key|Digit|Backquote|IntlBackslash|Bracket|Semicolon|Quote|Comma|Period|Slash|Backslash|Minus|Equal)/.test(code)) return LEFT_CODES.has(code) ? 0 : 1;
+  return LEFT_CHARS.has(trLower(ch || '')) ? 0 : 1;
+}
+
 function shareText(modeName, dateStr, st) {
   const bar = st.maxWave === Infinity ? '' : '\n' + '■'.repeat(Math.min(st.wave, st.maxWave)) + '□'.repeat(Math.max(0, st.maxWave - st.wave));
   return `Dizgi · ${modeName} ${dateStr}\n${st.won ? 'Tamamlandı' : 'Dalga ' + st.wave}` +
@@ -515,7 +525,7 @@ function shareText(modeName, dateStr, st) {
 }
 
 const API = { W, H, PLAYER, HURT_DIST, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
-  trLower, trUpper, fold, hasTr, rng, dailySeed, waveSpec, waveCount, Target, Game, shareText };
+  trLower, trUpper, fold, hasTr, rng, dailySeed, waveSpec, waveCount, Target, Game, shareText, keySide };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.DIZGI = API;
 })(typeof window !== 'undefined' ? window : globalThis);

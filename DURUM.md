@@ -1,6 +1,6 @@
 # Dizgi — durum
 
-- **Sürüm:** 0.2 (2026-12-18): ilk oynanabilir sürüm + değerlendirme düzeltmeleri (sürdür, birikme sınırları, kontrast).
+- **Sürüm:** 0.3 (2026-12-18): eşli mod (iki kişi tek klavye). 0.2: değerlendirme düzeltmeleri (sürdür, birikme sınırları, kontrast).
 - **Ne:** Türkçe yazma nişancısı. Kelimeler gelir, ilk harf kilitler, kelime bitince harfler iki yana saçılarak patlar.
 - **Teknoloji:** düz HTML5 Canvas + JavaScript. Kurulum ve bağımlılık yok.
   - `index.html` → `mantik.js` (saf oyun mantığı, node'da da çalışır) + `oyun.js` (görünüm, ses, girdi).
@@ -11,8 +11,9 @@
   - sonsuz.
   - günlük: herkese aynı dizi, paylaşılabilir sonuç metni.
   - düello: iki kişi sırayla, aynı tohum, yan yana sonuç.
+  - eşli: iki kişi tek klavyede, sol yarı (Q–T, A–G, Z–B) 1. oyuncu, sağ yarı 2. oyuncu. Her kelimeyi birlikte yazarlar; can ve seri ortak, sıradaki harfin altı sahibinin renginde. Katkı fiziksel tuş konumuyla sayılır; harf rengi ipucu Türkçe Q düzenine göredir (F klavyede ipucu yanıltabilir). Ekran görüntüsü headless Chrome ile alındı (yayin-gorsel/ekran-5.png); gerçek klavyeyle iki kişi denenmedi (Chrome uzantısı bağlı değildi). Rahat tempoda başlar. Esin: BESINCI-GRUP.md "Mevcut oyunlara girdiler".
 - **Ayarlar:** ses, müzik, sarsıntı, Türkçe karaktersiz kelimeler, rahat tempo. localStorage `dizgi_v1` anahtarında saklanır.
-- **Testler:** `node tests/test.js` → 79 geçti, 0 kaldı.
+- **Testler:** `node tests/test.js` → 83 geçti, 0 kaldı.
 - **Profiller:**
   - `node tools/profiller.js 8 sefer` (ya da `sonsuz`, `duello`).
   - Harcama senaryosu: `node tools/profiller.js 8 sefer harcama`.

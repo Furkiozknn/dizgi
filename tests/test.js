@@ -200,5 +200,16 @@ test('surdurme_ve_birikme_siniri', () => {
   }
 });
 
+test('esli_klavye_yarilari', () => {
+  // fiziksel tus kodu: duzenden bagimsiz
+  ok(D.keySide('KeyQ', 'q') === 0 && D.keySide('KeyB', 'b') === 0 && D.keySide('Digit5', '5') === 0, 'sol kodlar');
+  ok(D.keySide('KeyY', 'y') === 1 && D.keySide('KeyN', 'n') === 1 && D.keySide('Semicolon', 'ş') === 1 && D.keySide('Quote', 'i') === 1, 'sag kodlar');
+  // kod yoksa Turkce Q harf tablosu
+  ok(D.keySide('', 'c') === 0 && D.keySide('', 'ç') === 1 && D.keySide('', 'İ') === 1 && D.keySide(undefined, 'ı') === 1 && D.keySide('', 'G') === 0, 'harften karar');
+  // esli mod sefer dalgalarini kullanir
+  const g = new D.Game({ mode: 'esli', seed: 5, relaxed: true }); g.start();
+  ok(g.maxWave === 10 && g.spec && g.spec.count === D.SEFER[0].count, 'esli 10 dalga');
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);

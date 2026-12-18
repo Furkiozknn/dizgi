@@ -27,6 +27,7 @@ Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'
 - **Sonsuz:** dalgalar bitmez, hız artar.
 - **Günlük:** o gün herkese aynı kelimeler; sonucu metin olarak kopyalayıp paylaşabilirsin.
 - **Düello:** iki kişi sırayla, aynı dalgalar; sonuçlar yan yana.
+- **Eşli:** iki kişi tek klavyede; sol yarı 1. oyuncu, sağ yarı 2. oyuncu. Her kelime birlikte yazılır, can ve seri ortaktır.
 
 ## Özellikler
 
@@ -59,6 +60,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.3.0`: eşli mod (iki kişi tek klavye).
 - `v0.2.0`: ilk yayın.
 
 ## Lisans

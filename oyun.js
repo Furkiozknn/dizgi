@@ -250,7 +250,9 @@ function todayStr(d) { return `${String(d.getDate()).padStart(2, '0')}.${String(
 function newGame(mode, seed, from) {
   app.mode = mode;
   app.seed = seed;
-  app.game = new D.Game({ mode, seed, ascii: save.settings.ascii, relaxed: save.settings.rahat && mode !== 'gunluk' && mode !== 'duello' });
+  app.game = new D.Game({ mode, seed, ascii: save.settings.ascii, relaxed: (save.settings.rahat || mode === 'esli') && mode !== 'gunluk' && mode !== 'duello' });
+  app.coop = { hit: [0, 0], miss: [0, 0] };   // eşli mod: sol / sağ yarı katkısı
+  if (mode === 'esli') toast('Sol yarı 1. oyuncu, sağ yarı 2. oyuncu: her kelimeyi birlikte yazın.', 4.5);
   app.screen = 'oyun';
   app.paused = false;
   views.clear(); parts.length = 0; shots.length = 0; rings.length = 0;
@@ -281,6 +283,7 @@ const MENU = [
   { id: 'sonsuz', word: 'sonsuz', desc: 'dalgalar bitmez, hız artar' },
   { id: 'gunluk', word: 'günlük', desc: 'herkese aynı kelimeler' },
   { id: 'duello', word: 'düello', desc: 'iki kişi sırayla, aynı dalgalar' },
+  { id: 'esli', word: 'eşli', desc: 'iki kişi tek klavye: sol yarı + sağ yarı' },
   { id: 'ayar', word: 'ayarlar', desc: 'ses, müzik, karaktersiz kelimeler' },
 ];
 const SETTINGS = [
@@ -380,7 +383,13 @@ function gameKey(e, ch) {
   if (!ch) return;
   let alt = null;
   if (ch === 'I' && !e.shiftKey && e.getModifierState && e.getModifierState('CapsLock')) alt = 'i';
+  const c0 = g.correct, w0 = g.wrong;
   g.key(ch, alt);
+  if (app.mode === 'esli' && app.coop) {
+    const side = D.keySide(e.code, ch);
+    app.coop.hit[side] += g.correct - c0;
+    app.coop.miss[side] += g.wrong - w0;
+  }
   handleEvents();
 }
 
@@ -574,7 +583,7 @@ function replay() {
 }
 function shareString() {
   const st = app.endInfo.st;
-  const name = app.mode === 'gunluk' ? 'Günlük' : app.mode === 'sefer' ? 'Sefer' : app.mode === 'sonsuz' ? 'Sonsuz' : 'Düello';
+  const name = app.mode === 'gunluk' ? 'Günlük' : app.mode === 'sefer' ? 'Sefer' : app.mode === 'sonsuz' ? 'Sonsuz' : app.mode === 'esli' ? 'Eşli' : 'Düello';
   return D.shareText(name, app.mode === 'gunluk' ? app.dateStr : '', st);
 }
 function copyShare() {
@@ -735,7 +744,8 @@ function drawTarget(t, locked) {
     const ch = m.text[i];
     const cw = ctx.measureText(ch).width;
     const done = logical < typedSet;
-    const isNext = logical === typedSet && locked;
+    const esli = app.mode === 'esli';
+    const isNext = logical === typedSet && (locked || esli);   // eşli: sıradaki harfin sahibi her kelimede görünür
     const pop = v.pop[logical] || 0;
     const yy = t.y + 1 - pop * 7;
     if (done) {
@@ -746,8 +756,8 @@ function drawTarget(t, locked) {
       ctx.globalAlpha = a; ctx.fillStyle = PAL.murekkep; ctx.fillText(ch, cx, yy);
     }
     if (isNext) {
-      ctx.fillStyle = PAL.pembe;
-      ctx.fillRect(cx, t.y + m.size / 2 + 2, cw, 3);
+      ctx.fillStyle = esli ? sideColor(ch) : PAL.pembe;
+      ctx.fillRect(cx, t.y + m.size / 2 + 2, cw, esli ? (locked ? 5 : 3) : 3);
     }
     cx += cw;
   }
@@ -793,7 +803,7 @@ function drawBoss(t, locked) {
       ctx.globalAlpha = 0.45; ctx.fillStyle = PAL.lacivert; ctx.fillText(ch, cx + 1.5, ty + 1.5);
       ctx.globalAlpha = 1; ctx.fillStyle = PAL.murekkep; ctx.fillText(ch, cx, ty);
     }
-    if (i === t.typed && locked) { ctx.fillStyle = PAL.pembe; ctx.fillRect(cx, ty + m.size / 2 + 2, Math.max(cw, 10), 3); }
+    if (i === t.typed && locked) { ctx.fillStyle = app.mode === 'esli' ? sideColor(ch) : PAL.pembe; ctx.fillRect(cx, ty + m.size / 2 + 2, Math.max(cw, 10), app.mode === 'esli' ? 5 : 3); }
     if (ch === ' ' && i >= t.typed) { ctx.fillStyle = 'rgba(48,86,168,0.35)'; ctx.fillRect(cx + 2, ty + m.size / 2 - 2, cw - 4, 2); }
     cx += cw;
   }
@@ -842,6 +852,7 @@ function drawTurret() {
   }
 }
 
+function sideColor(ch) { return D.keySide('', ch) === 0 ? PAL.lacivert : PAL.pembe; }
 function drawHud() {
   const g = app.game;
   // puan
@@ -858,6 +869,13 @@ function drawHud() {
   if (g.rockets > 0) {
     ctx.font = font(15); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'right';
     ctx.fillText(`Roket ×${g.rockets}  (Enter)`, W - 32, 108);
+  }
+  if (app.mode === 'esli' && app.coop) {   // iki yarının etiketi ve katkısı
+    ctx.font = font(16); ctx.textBaseline = 'middle';
+    ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'left';
+    ctx.fillText(`Sol el (Q–T, A–G, Z–B): ${app.coop.hit[0]} harf`, 32, H - 40);
+    ctx.fillStyle = PAL.pembeYazi; ctx.textAlign = 'right';
+    ctx.fillText(`Sağ el (Y–P, H–Ş, N–Ç): ${app.coop.hit[1]} harf`, W - 32, H - 40);
   }
   // alt ipucu: ilk dalgada
   if (g.wave === 1 && g.correct < 12) {
@@ -998,13 +1016,13 @@ function drawTitle(y, size) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 }
 
-function menuList(items, x0, y0, labelFn, descFn) {
+function menuList(items, x0, y0, labelFn, descFn, step, hh) {
   items.forEach((it, i) => {
-    const y = y0 + i * 66;
+    const y = y0 + i * (step || 66);
     const word = menuWord(it.word);
     const sel = i === app.menuSel;
     const typedOk = app.menuTyped && D.fold(it.word).startsWith(app.menuTyped);
-    const w = 520, h = 54, x = x0 - w / 2;
+    const w = 520, h = hh || 54, x = x0 - w / 2;
     card(x, y, w, h, { stroke: sel || typedOk ? PAL.pembe : PAL.murekkep, line: sel || typedOk ? 3 : 2, shade: sel ? DOT_PINK : DOT_BLUE });
     ctx.font = font(28); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     let cx = x + 24;
@@ -1024,11 +1042,11 @@ function drawMenu() {
   drawTitle(132, 120);
   ctx.font = font(22); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'center';
   ctx.fillText('yaz · vur · dağıt', W / 2, 214);
-  menuList(MENU, W / 2, 262, it => startMode(it.id), it => {
+  menuList(MENU, W / 2, 246, it => startMode(it.id), it => {
     if (it.id === 'gunluk') { const k = String(D.dailySeed(new Date())); return save.daily[k] ? `bugün: ${save.daily[k].score.toLocaleString('tr-TR')} puan` : it.desc; }
     if (save.best[it.id]) return `${it.desc} · rekor ${save.best[it.id].toLocaleString('tr-TR')}`;
     return it.desc;
-  });
+  }, 57, 49);
   ctx.font = font(16, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
   ctx.fillText('Seçmek için kelimeyi yaz, oklarla gezin ya da tıkla.', W / 2, 610);
   ctx.fillText(save.settings.ascii ? 'Türkçe karaktersiz kelimeler açık' : 'Türkçe Q klavye: ç ğ ı ö ş ü ve İ/ı ayrımı geçerli', W / 2, 636);
@@ -1077,7 +1095,13 @@ function drawEnd() {
     ctx.font = font(15, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
     ctx.fillText('Sürdürülen oyun: puan rekora sayılmadı.', W / 2, 168);
   }
-  if (!st.won && st.wave <= 3 && !save.settings.rahat && app.mode !== 'gunluk') {
+  if (app.mode === 'esli' && app.coop) {
+    const c = app.coop, pc = i => c.hit[i] + c.miss[i] ? Math.round(100 * c.hit[i] / (c.hit[i] + c.miss[i])) : 100;
+    ctx.font = font(18); ctx.textAlign = 'center';
+    ctx.fillStyle = PAL.lacivert; ctx.fillText(`Sol el: ${c.hit[0]} harf · %${pc(0)}`, W / 2 - 150, 500);
+    ctx.fillStyle = PAL.pembeYazi; ctx.fillText(`Sağ el: ${c.hit[1]} harf · %${pc(1)}`, W / 2 + 150, 500);
+  }
+  if (!st.won && st.wave <= 3 && !save.settings.rahat && app.mode !== 'gunluk' && app.mode !== 'esli') {
     ctx.font = font(16, 'normal'); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'center';
     ctx.fillText('Hızlı mı geldi? Ayarlar › "rahat" yaz: kelimeler daha yavaş gelir.', W / 2, 500);
   }
@@ -1233,8 +1257,7 @@ function makeDemo(wpm, acc) {
           if (!tgt || tgt.age < 0.35) return;
         }
         const ch = Math.random() < acc ? tgt.next : 'q';
-        g.key(ch);
-        handleEvents();
+        gameKey({ key: ch, code: '', shiftKey: false, getModifierState: () => false }, ch);   // oyuncu tuşuyla aynı yol
       }
     },
   };
