@@ -1,0 +1,43 @@
+# Dizgi — durum
+
+- **Sürüm:** 0.2 (2026-12-18): ilk oynanabilir sürüm + değerlendirme düzeltmeleri (sürdür, birikme sınırları, kontrast).
+- **Ne:** Türkçe yazma nişancısı. Kelimeler gelir, ilk harf kilitler, kelime bitince harfler iki yana saçılarak patlar.
+- **Teknoloji:** düz HTML5 Canvas + JavaScript. Kurulum ve bağımlılık yok.
+  - `index.html` → `mantik.js` (saf oyun mantığı, node'da da çalışır) + `oyun.js` (görünüm, ses, girdi).
+- **Çalıştırma:** klasörde `python -m http.server 8766 --bind 127.0.0.1`, sonra `http://127.0.0.1:8766/`.
+  - itch.io'ya HTML olarak klasörün zip'i yüklenir. Çıkış düğmesi yok, tarayıcıya uygun.
+- **Modlar:**
+  - sefer: 10 dalga, sonunda atasözü patron.
+  - sonsuz.
+  - günlük: herkese aynı dizi, paylaşılabilir sonuç metni.
+  - düello: iki kişi sırayla, aynı tohum, yan yana sonuç.
+- **Ayarlar:** ses, müzik, sarsıntı, Türkçe karaktersiz kelimeler, rahat tempo. localStorage `dizgi_v1` anahtarında saklanır.
+- **Testler:** `node tests/test.js` → 79 geçti, 0 kaldı.
+- **Profiller:**
+  - `node tools/profiller.js 8 sefer` (ya da `sonsuz`, `duello`).
+  - Harcama senaryosu: `node tools/profiller.js 8 sefer harcama`.
+- **Kontrast:** `node tools/kontrast.js`.
+- **Ekran görüntüsü:** `bash tools/cek.sh <cikti.png> "<sorgu>"` (başsız Chrome). Önce yerel sunucu açılmalı.
+  - Geliştirici parametreleri:
+    - `?demo=k/dk&isabet=&mod=&tohum=&dalga=`: otomatik oyuncu, kayıt yapmaz.
+    - `?ileri=sn`: açılışta ileri sarar.
+    - `?fps=1`
+    - `?sahne=ayar|duello|ikon`
+    - `?baslik=y`: afiş başlığı.
+    - `?secme=0`: seçim ekranında bekler.
+- **Değerlendirme yapıldı:** 2026-12-18 (`DEGERLENDIRME.md`). Rekabet incelemesi: `REKABET.md`.
+- **Yayın görselleri:** `yayin-gorsel/` (kapak 630×500, ikon 512, afiş 1280×640, ekran-1..4 1280×720).
+- **Son yedek:** `_yedek\yazma-oyunu_20261218-175155_degerlendirme-sonrasi.zip` (önceki: `..._20261218-173512_ilk-surum.zip`).
+
+## Çevrim içi oyun nasıl eklenir
+
+Mantık (`DIZGI.Game`) girdiden ayrı. Tohum ve tuş dizisi aynıysa sonuç da aynı (`tohum_ayni_dizi` testi). Bu yüzden eşzamanlı düello için iki istemci aynı tohumu alıp yalnız kendi tuşlarını yerelde oynatır; birbirine yalnız puan ve dalga özetini (saniyede bir) bir WebSocket aktarıcısıyla yollar.
+
+Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sunucu aynı tohumla tuşları yeniden oynatıp skoru doğrular.
+
+## Bekleyen
+
+- Acemi için "çok rahat" kademesi.
+- Kelime havuzunu büyütmek (şimdi 396).
+- Kısa çerçeve hikâyesi.
+- Intel UHD'de, fiziksel klavyelerde ve mobilde deneme.

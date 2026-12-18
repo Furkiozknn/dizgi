@@ -1,0 +1,6 @@
+# Test sırasında üretilen ekran görüntüleri ve geçici çıktılar
+ekran/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

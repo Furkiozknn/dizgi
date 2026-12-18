@@ -1,0 +1,204 @@
+// Dizgi mantik testleri: node tests/test.js
+'use strict';
+const D = require('../mantik.js');
+let passed = 0, failed = 0;
+function ok(c, what) { if (c) passed++; else { failed++; console.log('  BASARISIZ: ' + what); } }
+function test(name, fn) {
+  const f0 = failed;
+  try { fn(); } catch (e) { failed++; console.log('  HATA: ' + (e.stack || e)); }
+  console.log((failed === f0 ? 'GECTI  ' : 'KALDI  ') + name);
+}
+
+// Yardimci: hedefin kalanini dogru yaz
+function finish(g, t) {
+  let guard = 0;
+  while (g.targets.includes(t) && t.typed < t.current.length && guard++ < 300) { if (g.lock !== t) g.lock = t; g.key(t.next); }
+}
+
+test('turkce_harf', () => {
+  ok(D.trLower('I') === 'ı' && D.trLower('İ') === 'i', 'I->ı, İ->i');
+  ok(D.trUpper('i') === 'İ' && D.trUpper('ı') === 'I', 'i->İ, ı->I');
+  ok(D.trLower('ÇĞÖŞÜ') === 'çğöşü', 'buyuk Turkce harfler');
+  ok(D.fold('çağrışım ötüş') === 'cagrisim otus', 'Turkce karaktersiz donusum');
+  ok(D.hasTr('ışık') && !D.hasTr('kalem'), 'Turkce harf algilama');
+});
+
+test('kelime_listesi', () => {
+  ok(D.WORDS.length >= 300, 'en az 300 kelime: ' + D.WORDS.length);
+  ok(D.WORDS.every(w => w === D.trLower(w) && /^[a-zçğıöşü ]+$/.test(w)), 'hepsi kucuk harf, yalniz Turkce alfabe');
+  for (const k of ['k', 'o', 'u', 'c']) ok(D.BUCKETS[k].length >= 25, 'kova dolu: ' + k + ' ' + D.BUCKETS[k].length);
+  ok(D.WORDS.filter(D.hasTr).length > 100, 'Turkce harfli kelime cok');
+  ok(D.SENTENCES.length >= 12 && D.SHORT_SENTENCES.length >= 4, 'patron cumleleri');
+  ok(D.UPGRADES.every(u => !D.hasTr(u.word)), 'yukseltme kelimeleri her klavyede yazilir');
+});
+
+test('tohum_ayni_dizi', () => {
+  const run = seed => {
+    const g = new D.Game({ mode: 'sefer', seed });
+    g.start();
+    const seen = [];
+    for (let i = 0; i < 600; i++) { g.update(0.05); for (const t of g.targets) if (!seen.includes(t.text)) seen.push(t.text); g.targets.slice().forEach(t => g.remove(t)); }
+    return seen.join(',');
+  };
+  ok(run(42) === run(42), 'ayni tohum ayni kelimeler');
+  ok(run(42) !== run(43), 'farkli tohum farkli kelimeler');
+  ok(D.dailySeed({ y: 2026, m: 12, d: 18 }) === 20261218, 'gunluk tohum');
+});
+
+test('kilit_ve_vurus', () => {
+  const g = new D.Game({ seed: 1 });
+  g.start();
+  g.targets.length = 0; g.queue = [];
+  const a = new D.Target('elma', 'normal', 300, 100, 10);
+  const b = new D.Target('ekmek', 'normal', 600, 300, 10);   // ayni ilk harf, daha yakin
+  g.targets.push(a, b);
+  ok(g.key('e') && g.lock === b, 'ilk harf en yakin hedefe kilitlendi');
+  ok(!g.key('x') && g.lock === b && g.combo === 0, 'yanlis tus: kilit kalir, seri bozulur');
+  ok(g.key('K') && b.typed === 2, 'buyuk harf de kabul');
+  g.key('m'); g.key('e'); g.key('k');
+  ok(!g.targets.includes(b) && g.lock === null && g.words === 1, 'kelime bitti, patladi, kilit acildi');
+  ok(g.key('e') && g.lock === a, 'siradaki hedefe gecis');
+  ok(g.unlock() && g.lock === null, 'geri al ile kilit birakilir');
+  const ev = g.drain().map(e => e.t);
+  ok(ev.includes('hit') && ev.includes('kill') && ev.includes('miss') && ev.includes('lock'), 'olaylar uretildi');
+});
+
+test('turkce_kelime_yazimi', () => {
+  const g = new D.Game({ seed: 2 });
+  g.start(); g.targets.length = 0; g.queue = [];
+  const t = new D.Target('ışık', 'normal', 500, 200, 10);
+  g.targets.push(t);
+  ok(g.key('I'), 'Turkce klavyede Shift+ı = I -> ı olarak eslesti');
+  ok(g.key('ş') && g.key('ı') && g.key('k') && g.words === 1, 'ş ı k yazildi');
+  const t2 = new D.Target('incir', 'normal', 500, 200, 10);
+  g.targets.push(t2);
+  ok(!g.key('ı'), 'ı ile i karismaz');
+  ok(g.key('İ') && g.lock === t2, 'İ -> i');
+  // Ingilizce klavye + CapsLock: I gelir, alternatif i kabul
+  const g2 = new D.Game({ seed: 3 });
+  g2.start(); g2.targets.length = 0; g2.queue = [];
+  g2.targets.push(new D.Target('il', 'normal', 500, 200, 10));
+  ok(g2.key('I', 'i') && g2.lock && g2.lock.typed === 1, 'CapsLock alternatifi');
+});
+
+test('turkce_karaktersiz', () => {
+  const g = new D.Game({ seed: 4, ascii: true });
+  g.start();
+  for (let i = 0; i < 400; i++) g.update(0.1);
+  ok(g.targets.every(t => !D.hasTr(t.current)), 'ekranda Turkce harf yok');
+  g.targets.length = 0; g.queue = []; g.state = 'wave'; g.lives = 3;
+  const t = new D.Target(g.norm('çiçek'), 'normal', 500, 200, 10);
+  g.targets.push(t);
+  ok(t.text === 'cicek', 'kelime donustu');
+  ok(g.key('ç') && g.key('i') && g.key('c'), 'Turkce harf yazan da dogru sayilir');
+});
+
+test('kalkan_ve_ters', () => {
+  const g = new D.Game({ seed: 5 });
+  g.start(); g.targets.length = 0; g.queue = [];
+  const t = new D.Target('kalem', 'kalkan', 500, 200, 10, { shield: 'top' });
+  g.targets.push(t);
+  ok(t.current === 'top', 'once kalkan yazilir');
+  g.key('t'); g.key('o'); g.key('p');
+  ok(g.targets.includes(t) && t.shield === null && t.current === 'kalem' && t.typed === 0, 'kalkan kirildi, kelime acildi');
+  finish(g, t);
+  ok(!g.targets.includes(t), 'kalkanli hedef patladi');
+  const r = new D.Target('deniz', 'ters', 500, 200, 10);
+  ok(r.display === 'zined' && r.current === 'deniz', 'ters gosterilir, duz yazilir');
+});
+
+test('dalga_akisi', () => {
+  const g = new D.Game({ mode: 'sefer', seed: 9 });
+  g.start();
+  ok(g.state === 'wave' && g.wave === 1, 'ilk dalga basladi');
+  // botsuz: her hedefi dogdugu an yaz
+  let guard = 0;
+  while (g.state === 'wave' && guard++ < 20000) { g.update(0.05); for (const t of g.targets.slice()) finish(g, t); }
+  ok(g.state === 'break' && g.choices.length === 3, 'dalga arasi uc secenek');
+  const c = g.choices[0];
+  for (const ch of c.word) g.key(ch);
+  ok(g.state === 'wave' && g.wave === 2 && g.upgrades[c.id] === 1, 'kelime yazilarak secildi: ' + c.id);
+  // tum seferi bitir
+  guard = 0;
+  while (g.state !== 'won' && g.state !== 'over' && guard++ < 200000) {
+    g.update(0.05);
+    if (g.state === 'break') { for (const ch of g.choices[0].word) g.key(ch); continue; }
+    for (const t of g.targets.slice()) if (t.kind !== 'patron' || g.targets.length === 1) finish(g, t);
+    if (g.boss && g.targets.length) finish(g, g.boss);
+  }
+  ok(g.state === 'won' && g.wave === 10, 'sefer bitti: ' + g.state + ' dalga ' + g.wave);
+  const st = g.stats();
+  ok(st.acc === 100 && st.words > 100 && st.score > 0, 'istatistik: ' + JSON.stringify(st));
+});
+
+test('can_kaybi', () => {
+  const g = new D.Game({ seed: 11 });
+  g.start();
+  let guard = 0;
+  while (g.state === 'wave' && guard++ < 50000) g.update(0.05);
+  ok(g.state === 'over' && g.lives === 0, 'hic yazmayan oyuncu kaybeder');
+  ok(g.drain().some(e => e.t === 'hurt'), 'hasar olayi');
+});
+
+test('patron', () => {
+  const g = new D.Game({ mode: 'duello', seed: 12 });
+  g.start();
+  for (const n of [2, 3, 4, 5]) { g.state = 'break'; g.choices = [D.UPGRADES[0]]; g.wave = n - 1; g.choose('sakin'); }
+  ok(g.wave === 5 && g.boss && g.boss.text.length <= 26, 'duelloda kisa cumleli patron');
+  ok(g.boss.text.includes(' '), 'cumlede bosluk var');
+  for (let i = 0; i < 200; i++) g.update(0.05);
+  ok(g.targets.length > 1, 'patron yardimci cagiriyor');
+  ok(!g.key(' '), 'kilitsiz bosluk yok sayilir (ceza yok)');
+  const before = g.wrong;
+  g.targets.filter(t => t !== g.boss).forEach(t => g.remove(t));
+  g.lock = g.boss;
+  let guard = 0;
+  while (g.boss && guard++ < 200) g.key(g.boss.next);
+  g.update(0.05);
+  ok(g.state === 'won' && g.wrong === before, 'patron bitince dalga ve duello biter');
+});
+
+test('roket_ve_yukseltmeler', () => {
+  const g = new D.Game({ seed: 13 });
+  g.start(); g.targets.length = 0; g.queue = [];
+  g.rockets = 1;
+  for (const w of ['ab', 'cd', 'ef', 'gh']) g.targets.push(new D.Target(w, 'normal', 300, 100 + w.charCodeAt(0), 10));
+  ok(g.rocket() && g.targets.length === 1 && g.rockets === 0, 'roket uc hedef patlatti');
+  ok(!g.rocket(), 'hak yoksa roket yok');
+  g.upgrades.kalkan = 1; g.forgive = 1; g.combo = 7;
+  g.key('z');
+  ok(g.combo === 7, 'kalkan ilk yanlisi affetti');
+  g.key('z');
+  ok(g.combo === 0, 'ikinci yanlis seriyi bozdu');
+  g.upgrades.sakin = 2;
+  ok(Math.abs(g.speedMul() - 0.7744) < 1e-6, 'sakin carpani');
+  g.combo = 10; g.upgrades.ritim = 1;
+  ok(g.mult() === 2, 'ritim carpani');
+});
+
+test('paylasim_metni', () => {
+  const s = D.shareText('Günlük', '18.12.2026', { score: 12340, wave: 7, maxWave: 10, wpm: 52, acc: 96, bestCombo: 81, won: false });
+  ok(s.includes('Dizgi') && s.includes('12.340') && s.includes('52 k/dk') && s.includes('%96'), 'metin alanlari');
+  ok(s.includes('■■■■■■■□□□'), 'dalga cubugu');
+});
+
+test('surdurme_ve_birikme_siniri', () => {
+  const g = new D.Game({ seed: 21 });
+  g.start(7);
+  ok(g.wave === 7 && g.state === 'wave' && g.resumed === true && g.lives === 3, 'seferi 7. dalgadan surdurur');
+  const h = new D.Game({ seed: 21 }); h.start();
+  ok(h.wave === 1 && !h.resumed, 'normal baslangic surdurulmus sayilmaz');
+  const k = new D.Game({ seed: 22 }); k.start(99);
+  ok(k.wave === 10, 'dalga siniri asilmaz');
+  // birikme siniri: sakin 3, dalga 2, kalkan 2, ritim 1 kez; roket hep secilebilir
+  const m = new D.Game({ seed: 23, mode: 'sonsuz' }); m.start();
+  m.upgrades = { sakin: 3, dalga: 2, kalkan: 2, ritim: 1 }; m.lives = 5;
+  for (let i = 0; i < 20; i++) {
+    m.targets.length = 0; m.queue = []; m.boss = null; m.state = 'wave';
+    m.endWave();
+    ok(m.choices.length >= 1 && m.choices.every(c => c.id === 'roket'), 'sinirdaki yukseltmeler sunulmaz');
+  }
+});
+
+console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,521 @@
+/* Dizgi — oyun mantigi. Cizim, ses ve tarayici girdisi yok; hem tarayicida hem node testlerinde calisir.
+   Durum (Game) ile girdi (key) ayridir: ileride cevrimici mod ayni key() cagrilarini aga tasiyabilir. */
+(function (root) {
+'use strict';
+
+const W = 1280, H = 720;
+const RELAX_SPEED = 0.72, RELAX_GAP = 1.4;   // "rahat tempo" ayari
+const PLAYER = { x: 640, y: 664 };
+const HURT_DIST = 64;            // hedef oyuncuya bu kadar yaklasinca can gider
+
+// Gunluk Turkce, elle secilmis. Uzunluga gore otomatik kovalara ayrilir.
+const WORD_TEXT = `
+ada ağaç akşam alan anahtar araba arı armut aslan at ateş avuç ayak ayna ayva bahçe balık balon bardak bayrak
+bulut buz cam cadde ceket çadır çanta çatal çay çekiç çiçek çimen çorap çorba dalga damla defter deniz dere dilek
+dolap dost duvar düğme ekmek elma erik eşya fare fener fidan fincan fırın fırtına gemi gece gölge güneş gözlük
+halı harita hava hediye ırmak ışık ilaç incir kapı kalem kaplan karınca kaşık kavak kayık kazak kedi kelebek
+kepçe kiraz kitap köprü köpek kule kum kuzu lamba limon makas mangal mantar masa mektup merdiven mısır minder mum
+nehir oda orman otobüs oyun ördek palto pamuk pencere peynir pırasa portakal radyo rüzgar saat sabun sandal sepet
+simit soba sokak sopa şapka şehir şeker şemsiye şimşek tabak tahta tarla tava tepe tilki top tren tuz uçak
+uçurtma üzüm vapur yağmur yaprak yastık yelken yıldız yorgan yumurta zeytin zil el göz yol su ev ay gün kuş süt
+bal kar dağ göl taş yaz kış koş atla oku gel git dur bak sor bul kır tut çiz boya dök sil ara topla taşı sakla
+uyan hızlı yavaş sıcak soğuk derin yüksek alçak parlak sessiz cesur neşeli tatlı acı ekşi taze temiz kırmızı
+mavi yeşil sarı mor turuncu beyaz siyah gri bilgisayar televizyon buzdolabı kütüphane hastane ayakkabı çamaşır
+gökkuşağı penguen zürafa kaplumbağa sincap baykuş yengeç ahtapot kahvaltı sonbahar ilkbahar yolculuk arkadaşlık
+mahalle istasyon fotoğraf bisiklet helikopter denizaltı kumbara kırtasiye çikolata karpuz kavun maydanoz domates
+patlıcan salatalık havuç ıspanak mercimek nohut fasulye pilav köfte börek baklava lokum dondurma oyuncak salıncak
+kaydırak kartopu heyecanlı gökyüzü yeryüzü ayçiçeği karanfil papatya menekşe lale gelincik leylak sabırsızlık
+yardımlaşma unutulmaz pazar bakkal fırıncı manav kasap terzi berber çiftçi balıkçı öğretmen doktor hemşire
+şoför pilot aşçı ressam şarkı türkü masal bilmece oyunbaz kahkaha gülümseme merak hayal umut sevinç cesaret
+sabah öğle ikindi yatsı hafta mevsim yıl takvim saniye dakika telefon kulaklık klavye ekran fare kablo pil
+mıknatıs pusula dürbün harman değirmen kuyu çeşme havuz bahçıvan tırmık kürek
+karnabahar teleferik oyuncakçı gazeteci marangoz kuyumcu postacı itfaiyeci mühendis astronot
+dalgıç pastırma mandalina greyfurt avokado ananas böğürtlen ahududu kestane fıstıkçı muhallebi
+sütlaç güllaç kadayıf aşure gezegen takımyıldızı meteor çiftlik samanlık tavukçu kapıcı apartman
+gökdelen otoyol kavşak trafik kaptan dümenci adacık kumsal pazartesi cumartesi
+çarşamba perşembe sinema tiyatro konservatuvar orkestra davulcu bağlama kemençe zurnacı
+çaydanlık semaver tencere tereyağı reçelli simitçi bisikletçi kırlangıç bülbül leylekler
+uğurböceği karıncalar tırtıl solucan örümcek yusufçuk ateşböceği gelincikler sarmaşık
+`;
+
+// Patron cumleleri: halk atasozleri (anonim, herkesin malı).
+const SENTENCES = [
+  'damlaya damlaya göl olur', 'sakla samanı gelir zamanı', 'ağaç yaşken eğilir',
+  'bir elin nesi var iki elin sesi var', 'üzüm üzüme baka baka kararır', 'gülü seven dikenine katlanır',
+  'ayağını yorganına göre uzat', 'işleyen demir pas tutmaz', 'tatlı dil yılanı deliğinden çıkarır',
+  'dost kara günde belli olur', 'bugünün işini yarına bırakma', 'az olsun öz olsun',
+  'rüzgar eken fırtına biçer', 'denize düşen yılana sarılır', 'acele işe şeytan karışır',
+  'emek olmadan yemek olmaz', 'gülme komşuna gelir başına', 'bin bilsen de bir bilene danış',
+];
+const SHORT_SENTENCES = SENTENCES.filter(s => s.length <= 26);
+
+const TR_MAP = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' };
+
+function trLower(s) { return String(s).toLocaleLowerCase('tr-TR'); }
+function trUpper(s) { return String(s).toLocaleUpperCase('tr-TR'); }
+function fold(s) { return String(s).replace(/[çğıöşü]/g, c => TR_MAP[c]); }
+function hasTr(s) { return /[çğıöşü]/.test(s); }
+
+function uniqueWords() {
+  const seen = new Set(), out = [];
+  for (const w of WORD_TEXT.split(/\s+/)) {
+    if (w && !seen.has(w)) { seen.add(w); out.push(w); }
+  }
+  return out;
+}
+const WORDS = uniqueWords();
+const BUCKETS = { k: [], o: [], u: [], c: [] };
+for (const w of WORDS) {
+  const n = w.length;
+  BUCKETS[n <= 4 ? 'k' : n <= 6 ? 'o' : n <= 8 ? 'u' : 'c'].push(w);
+}
+
+function rng(seed) {                       // mulberry32: kucuk, hizli, tohumlu
+  let a = seed >>> 0;
+  const f = () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  f.int = n => Math.floor(f() * n);
+  f.pick = arr => arr[Math.floor(f() * arr.length)];
+  f.range = (a0, b0) => a0 + (b0 - a0) * f();
+  return f;
+}
+
+function dailySeed(d) {                     // d: Date ya da {y,m,d}
+  const y = d.getFullYear ? d.getFullYear() : d.y;
+  const m = d.getMonth ? d.getMonth() + 1 : d.m;
+  const day = d.getDate ? d.getDate() : d.d;
+  return y * 10000 + m * 100 + day;
+}
+
+// ------------------------------------------------------------------ dalgalar
+// kinds: hedef turu agirliklari. len: kelime kovalari. speed px/sn, gap: dogma araligi sn.
+const SEFER = [
+  { count: 10, len: 'k',   kinds: { normal: 1 },                          speed: 26, gap: 3.0, intro: 'İlk harfi yaz: o kelimeye kilitlenirsin.' },
+  { count: 14, len: 'ko',  kinds: { normal: 3, hizli: 1 },                speed: 30, gap: 2.5, intro: 'Küçük hızlı hedefler: kısa ama çabuk gelir.' },
+  { count: 16, len: 'o',   kinds: { normal: 1 },                          speed: 33, gap: 2.0, intro: 'Kelimeler uzuyor.' },
+  { count: 16, len: 'ko',  kinds: { normal: 3, kalkan: 1 },               speed: 34, gap: 1.9, intro: 'Kalkanlı hedef: önce kalkanı kır, sonra kelimeyi yaz.' },
+  { count: 16, len: 'ko',  kinds: { normal: 3, ters: 1 },                 speed: 35, gap: 1.9, intro: 'Ters kelime: sağdan sola okunur, sen düz yaz.' },
+  { count: 20, len: 'kou', kinds: { normal: 4, hizli: 1, kalkan: 1 },     speed: 39, gap: 1.6, intro: 'Tempo artıyor.' },
+  { count: 14, len: 'uc',  kinds: { normal: 1 },                          speed: 31, gap: 2.3, intro: 'Uzun kelimeler: acele etme, akışı bozma.' },
+  { count: 26, len: 'k',   kinds: { normal: 1, hizli: 2, kalkan: 1 },     speed: 40, gap: 1.1, intro: 'Sürü geliyor!' },
+  { count: 24, len: 'kou', kinds: { normal: 4, hizli: 2, kalkan: 1, ters: 1 }, speed: 46, gap: 1.25, intro: 'Son hazırlık: her şey bir arada.' },
+  { count: 0,  len: 'k',   kinds: { normal: 1 },                          speed: 38, gap: 2.6, boss: true, intro: 'Patron: atasözünü bitir!' },
+];
+
+function waveSpec(mode, n) {               // n: 1'den baslar
+  if (mode === 'duello') {
+    const base = [SEFER[0], SEFER[1], SEFER[3], SEFER[5], SEFER[9]][n - 1];
+    return base ? Object.assign({}, base, { short: n === 5 }) : null;
+  }
+  if (mode === 'sonsuz') {
+    const i = (n - 1) % 10, loop = Math.floor((n - 1) / 10);
+    const s = Object.assign({}, SEFER[i]);
+    s.speed *= 1 + 0.7 * loop;
+    s.gap /= 1 + 0.7 * loop;
+    if (s.count) s.count += 3 * loop;
+    if (loop > 0 && i === 0) s.intro = `${loop + 1}. tur: her şey biraz daha hızlı.`;
+    return s;
+  }
+  return n >= 1 && n <= SEFER.length ? Object.assign({}, SEFER[n - 1]) : null;   // sefer, gunluk
+}
+
+function waveCount(mode) { return mode === 'sonsuz' ? Infinity : mode === 'duello' ? 5 : SEFER.length; }
+
+// ------------------------------------------------------------------ yukseltmeler (dalga arasi secim)
+const UPGRADES = [
+  { id: 'sakin',  word: 'sakin',  name: 'Sakin',  desc: 'Kelimeler %12 yavaş gelir.', max: 3 },
+  { id: 'nefes',  word: 'nefes',  name: 'Nefes',  desc: 'Bir can kazan (en çok 5).' },
+  { id: 'dalga',  word: 'dalga',  name: 'Dalga',  desc: 'Patlama, yakındaki kelimeleri geri iter.', max: 2 },
+  { id: 'kalkan', word: 'kalkan', name: 'Kalkan', desc: 'Her dalgada ilk yanlış tuş seriyi bozmaz.', max: 2 },
+  { id: 'roket',  word: 'roket',  name: 'Roket',  desc: 'Enter: en yakın üç kelimeyi patlat (1 hak).' },
+  { id: 'ritim',  word: 'ritim',  name: 'Ritim',  desc: 'Seri çarpanı daha çabuk büyür.', max: 1 },
+];
+
+// ------------------------------------------------------------------ hedef
+let NEXT_ID = 1;
+class Target {
+  constructor(text, kind, x, y, speed, extra) {
+    this.id = NEXT_ID++;
+    this.text = text;          // yazilacak metin (kucuk harf)
+    this.kind = kind;          // normal | hizli | kalkan | ters | patron
+    this.typed = 0;
+    this.x = x; this.y = y;
+    this.speed = speed;
+    this.age = 0;
+    this.shield = extra && extra.shield ? extra.shield : null;   // kalkan: once bu yazilir
+    this.phase = extra && extra.phase !== undefined ? extra.phase : 0;
+    this.hp = 1;
+  }
+  get current() { return this.shield !== null ? this.shield : this.text; }
+  get next() { return this.current[this.typed]; }
+  get done() { return this.typed >= this.current.length; }
+  get display() { return this.kind === 'ters' ? [...this.current].reverse().join('') : this.current; }
+}
+
+// ------------------------------------------------------------------ oyun
+class Game {
+  constructor(opts) {
+    opts = opts || {};
+    this.mode = opts.mode || 'sefer';
+    this.seed = (opts.seed === undefined ? 12345 : opts.seed) >>> 0;
+    this.ascii = !!opts.ascii;
+    this.relaxed = !!opts.relaxed;   // rahat tempo: yeni baslayanlar icin
+    this.r = rng(this.seed);
+    this.wave = 0;
+    this.maxWave = waveCount(this.mode);
+    this.state = 'ready';      // ready | wave | break | over | won
+    this.targets = [];
+    this.queue = [];           // dogacak hedef tarifleri
+    this.spawnT = 0;
+    this.lock = null;
+    this.lives = 3;
+    this.score = 0;
+    this.combo = 0;
+    this.bestCombo = 0;
+    this.correct = 0;
+    this.wrong = 0;
+    this.words = 0;
+    this.activeTime = 0;       // yalniz dalga icinde gecen sure (k/dk hesabi icin)
+    this.time = 0;
+    this.events = [];          // gorunum icin: {t:'hit'|'miss'|'kill'|...}
+    this.upgrades = {};
+    this.choices = [];
+    this.choiceTyped = '';
+    this.rockets = 0;
+    this.forgive = 0;
+    this.boss = null;
+    this.minionT = 0;
+    this.waveMisses = 0;
+    this.waveTime = 0;
+    this.foldMiss = 0;
+    this.spec = null;
+    this.used = new Set();
+  }
+
+  // --- metin yardimcilari
+  norm(s) { return this.ascii ? fold(s) : s; }
+  speedMul() { return Math.pow(0.88, this.upgrades.sakin || 0) * (this.relaxed ? RELAX_SPEED : 1); }
+  mult() { return 1 + Math.min(4, Math.floor(this.combo / (this.upgrades.ritim ? 10 : 15))); }
+
+  pickWord(len) {
+    const keys = len.split('');
+    for (let tries = 0; tries < 30; tries++) {
+      const w = this.r.pick(BUCKETS[this.r.pick(keys)]);
+      if (w.includes(' ')) continue;
+      const t = this.norm(w);
+      if (this.used.has(t) && tries < 25) continue;
+      // ayni ilk harfle ekranda kelime varsa baskasini dene (kilit karisikligini azaltir)
+      if (tries < 20 && this.targets.some(x => x.current[0] === t[0] && x !== this.boss)) continue;
+      this.used.add(t);
+      if (this.used.size > 120) this.used.clear();
+      return t;
+    }
+    return this.norm(this.r.pick(BUCKETS.k));
+  }
+
+  pickKind(kinds) {
+    let sum = 0;
+    for (const k in kinds) sum += kinds[k];
+    let v = this.r() * sum;
+    for (const k in kinds) { v -= kinds[k]; if (v <= 0) return k; }
+    return 'normal';
+  }
+
+  // --- akis
+  // from > 1: seferi kaldigi dalgadan surdurme (rekora sayilmaz, gorunum tarafi isaretler)
+  start(from) { if (this.state === 'ready') { this.resumed = (from || 1) > 1; this.startWave(Math.max(1, Math.min(from || 1, this.maxWave))); } }
+
+  startWave(n) {
+    this.wave = n;
+    this.spec = waveSpec(this.mode, n);
+    if (this.relaxed) this.spec.gap *= RELAX_GAP;
+    this.state = 'wave';
+    this.queue = [];
+    this.spawnT = 1.8;         // dalga basligi okunurken ekran bos kalsin
+    this.waveMisses = 0;
+    this.waveTime = 0;
+    this.forgive = this.upgrades.kalkan ? 1 : 0;
+    for (let i = 0; i < this.spec.count; i++) this.queue.push(this.pickKind(this.spec.kinds));
+    if (this.spec.boss) this.spawnBoss();
+    this.events.push({ t: 'wave', n, intro: this.spec.intro, boss: !!this.spec.boss });
+  }
+
+  spawnBoss() {
+    const list = this.spec.short ? SHORT_SENTENCES : SENTENCES;
+    const text = this.norm(this.r.pick(list));
+    const b = new Target(text, 'patron', W / 2, 96, 7 * this.speedMul());
+    this.boss = b;
+    this.targets.push(b);
+    this.minionT = 2.0;
+  }
+
+  spawn(kind) {
+    const s = this.spec;
+    let len = s.len;
+    if (kind === 'hizli') len = 'k';
+    const text = this.pickWord(len);
+    const x = 220 + this.r() * (W - 440);   // ust koselerdeki puan/dalga yazisina binmesin
+    const lenF = Math.max(0.62, Math.min(1.12, 1.25 - 0.055 * text.length));
+    let sp = s.speed * lenF * this.speedMul() * this.r.range(0.92, 1.08);
+    const extra = { phase: this.r() * 6.28 };
+    if (kind === 'hizli') sp *= 1.65;
+    if (kind === 'kalkan') extra.shield = this.pickWord('k');
+    const t = new Target(text, kind, x, -24, sp, extra);
+    this.targets.push(t);
+    this.events.push({ t: 'spawn', id: t.id, kind });
+    return t;
+  }
+
+  update(dt) {
+    this.time += dt;
+    if (this.state !== 'wave') return;
+    this.activeTime += dt;
+    // dogma
+    this.spawnT -= dt;
+    // ekran bosaldiysa siradakini bekletme: hizli yazan bos beklemesin
+    this.waveTime += dt;
+    if (this.queue.length && this.targets.length === 0 && this.spawnT > 0.5 && this.waveTime > 2.5) this.spawnT = 0.5;
+    if (this.queue.length && this.spawnT <= 0) {
+      this.spawn(this.queue.shift());
+      this.spawnT = this.spec.gap * this.r.range(0.8, 1.2);
+    }
+    if (this.boss) {
+      this.minionT -= dt;
+      if (this.minionT <= 0) {
+        this.spawn(this.r() < 0.25 ? 'hizli' : 'normal');
+        this.minionT = this.spec.gap * this.r.range(0.85, 1.15);
+      }
+    }
+    // hareket: oyuncuya dogru
+    for (const t of this.targets.slice()) {
+      t.age += dt;
+      const dx = PLAYER.x - t.x, dy = PLAYER.y - t.y;
+      const d = Math.hypot(dx, dy) || 1;
+      let vx = dx / d * t.speed, vy = dy / d * t.speed;
+      if (t.kind === 'hizli') vx += Math.sin(t.age * 3 + t.phase) * 40;
+      if (t.kind === 'patron') { vx = 0; vy = t.speed; }
+      t.x += vx * dt; t.y += vy * dt;
+      t.x = Math.max(40, Math.min(W - 40, t.x));
+      if (d < HURT_DIST || (t.kind === 'patron' && t.y > PLAYER.y - 120)) this.hurt(t);
+    }
+    this.separate(dt);
+    // dalga bitti mi
+    if (!this.queue.length && !this.boss && this.targets.length === 0) this.endWave();
+  }
+
+  // ust uste binen kelimeleri yatayda ayir (okunurluk: rakip yorumlarinda en sik sikayetlerden)
+  separate(dt) {
+    const ts = this.targets;
+    for (let i = 0; i < ts.length; i++) {
+      const a = ts[i];
+      if (a.kind === 'patron') continue;
+      for (let j = i + 1; j < ts.length; j++) {
+        const b = ts[j];
+        if (b.kind === 'patron') continue;
+        const minDx = (a.current.length + b.current.length) * 7.5 + 34;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (Math.abs(dy) < 46 && Math.abs(dx) < minDx) {
+          const push = (minDx - Math.abs(dx)) * Math.min(1, dt * 6) * 0.5;
+          const s = dx >= 0 ? 1 : -1;
+          a.x -= s * push; b.x += s * push;
+          if (Math.abs(dx) < 4) { a.y -= push * 0.5; }
+        }
+      }
+    }
+  }
+
+  hurt(t) {
+    this.remove(t);
+    if (t === this.boss) { this.boss = null; this.targets.slice().forEach(x => this.remove(x)); this.lives = 0; }
+    else this.lives -= 1;
+    this.combo = 0;
+    this.events.push({ t: 'hurt', x: t.x, y: t.y, id: t.id });
+    if (this.lives <= 0) { this.lives = 0; this.finish('over'); }
+  }
+
+  remove(t) {
+    const i = this.targets.indexOf(t);
+    if (i >= 0) this.targets.splice(i, 1);
+    if (this.lock === t) this.lock = null;
+  }
+
+  endWave() {
+    if (this.waveMisses === 0 && this.spec.count > 0) {
+      const bonus = 200 * this.wave;
+      this.score += bonus;
+      this.events.push({ t: 'clean', bonus });
+    }
+    if (this.wave >= this.maxWave) { this.finish('won'); return; }
+    this.state = 'break';
+    this.choiceTyped = '';
+    // birikme siniri: sonsuz modda yukseltmeler zorlugu silmesin
+    const pool = UPGRADES.filter(u => !(u.id === 'nefes' && this.lives >= 5) && !(u.max && (this.upgrades[u.id] || 0) >= u.max));
+    const picks = [];
+    while (picks.length < 3 && pool.length) picks.push(pool.splice(this.r.int(pool.length), 1)[0]);
+    this.choices = picks;
+    this.events.push({ t: 'break', n: this.wave });
+  }
+
+  choose(id) {
+    if (this.state !== 'break') return false;
+    const u = this.choices.find(c => c.id === id);
+    if (!u) return false;
+    this.upgrades[id] = (this.upgrades[id] || 0) + 1;
+    if (id === 'nefes') this.lives = Math.min(5, this.lives + 1);
+    if (id === 'roket') this.rockets += 1;
+    this.events.push({ t: 'upgrade', id });
+    this.startWave(this.wave + 1);
+    return true;
+  }
+
+  finish(kind) {
+    this.state = kind;
+    this.lock = null;
+    this.events.push({ t: kind });
+  }
+
+  // --- girdi: tek karakter (tarayicidan Turkce kurala gore kucultulmus gelir)
+  key(raw, alt) {
+    if (!raw || raw.length !== 1) return false;
+    let ch = this.norm(trLower(raw));
+    const altCh = alt ? this.norm(trLower(alt)) : null;
+    if (this.state === 'break') return this.typeChoice(ch);
+    if (this.state !== 'wave') return false;
+    if (ch === ' ' && !(this.lock && this.lock.next === ' ')) return false;   // bosluk yalniz cumlede
+    const match = c => t => t.next === c;
+    if (!this.lock) {
+      let cands = this.targets.filter(match(ch));
+      if (!cands.length && altCh) { cands = this.targets.filter(match(altCh)); if (cands.length) ch = altCh; }
+      if (!cands.length) return this.miss(ch, null);
+      // en tehlikeli: oyuncuya en yakin (patron en sona)
+      cands.sort((a, b) => (a.kind === 'patron') - (b.kind === 'patron') || b.y - a.y);
+      this.lock = cands[0];
+      this.events.push({ t: 'lock', id: this.lock.id });
+    }
+    const t = this.lock;
+    if (t.next !== ch && altCh && t.next === altCh) ch = altCh;
+    if (t.next !== ch) return this.miss(ch, t);
+    t.typed += 1;
+    this.correct += 1;
+    this.combo += 1;
+    this.bestCombo = Math.max(this.bestCombo, this.combo);
+    this.score += 10 * this.mult();
+    this.events.push({ t: 'hit', id: t.id, i: t.typed - 1, x: t.x, y: t.y, kind: t.kind });
+    if (t.done) this.complete(t);
+    return true;
+  }
+
+  miss(ch, t) {
+    this.wrong += 1;
+    this.waveMisses += 1;
+    // klavyesinde Turkce harf olmayan oyuncu: ç yerine c yaziyor -> bir kez ayar onerisi
+    if (t && !this.ascii && hasTr(t.next) && fold(t.next) === ch) {
+      this.foldMiss += 1;
+      if (this.foldMiss === 3) this.events.push({ t: 'foldhint' });
+    }
+    if (this.forgive > 0) { this.forgive -= 1; this.events.push({ t: 'forgive' }); }
+    else this.combo = 0;
+    this.events.push({ t: 'miss', id: t ? t.id : 0, ch });
+    return false;
+  }
+
+  complete(t) {
+    if (t.shield !== null) {               // kalkan kirildi, asil kelime ortaya cikar
+      t.shield = null;
+      t.typed = 0;
+      t.y = Math.max(-10, t.y - 30);
+      this.lock = null;
+      this.score += 30 * this.mult();
+      this.events.push({ t: 'shield', id: t.id, x: t.x, y: t.y });
+      return;
+    }
+    const len = t.text.length;
+    this.score += len * 20 * this.mult();
+    this.words += 1;
+    this.lock = null;
+    this.remove(t);
+    this.events.push({ t: 'kill', id: t.id, x: t.x, y: t.y, text: t.display, kind: t.kind, from: { x: PLAYER.x, y: PLAYER.y } });
+    if (t === this.boss) {
+      this.boss = null;
+      this.score += 1500;
+      for (const x of this.targets.slice()) {
+        this.remove(x);
+        this.events.push({ t: 'kill', id: x.id, x: x.x, y: x.y, text: x.display, kind: x.kind, chain: true, from: { x: t.x, y: t.y } });
+      }
+      this.queue = [];
+    } else if (this.upgrades.dalga) {
+      for (const x of this.targets) {
+        if (x.kind === 'patron') continue;
+        const d = Math.hypot(x.x - t.x, x.y - t.y);
+        if (d < 170) { x.y -= 40 * this.upgrades.dalga; x.x += Math.sign(x.x - t.x) * 20; }
+      }
+    }
+  }
+
+  rocket() {
+    if (this.state !== 'wave' || this.rockets <= 0) return false;
+    const list = this.targets.filter(t => t.kind !== 'patron').sort((a, b) => b.y - a.y).slice(0, 3);
+    if (!list.length) return false;
+    this.rockets -= 1;
+    for (const t of list) {
+      this.remove(t);
+      this.words += 1;
+      this.score += t.text.length * 10;
+      this.events.push({ t: 'kill', id: t.id, x: t.x, y: t.y, text: t.display, kind: t.kind, rocket: true, from: { x: PLAYER.x, y: PLAYER.y } });
+    }
+    return true;
+  }
+
+  unlock() {
+    if (!this.lock) return false;
+    this.lock = null;
+    this.events.push({ t: 'unlock' });
+    return true;
+  }
+
+  // dalga arasi: yukseltmenin kelimesini yazarak sec
+  typeChoice(ch) {
+    const want = this.choiceTyped + ch;
+    const ok = this.choices.filter(c => this.norm(c.word).startsWith(want));
+    if (!ok.length) { this.choiceTyped = ''; this.events.push({ t: 'miss', id: 0, ch }); return false; }
+    this.choiceTyped = want;
+    this.events.push({ t: 'choicehit' });
+    const full = ok.find(c => this.norm(c.word) === want);
+    if (full) this.choose(full.id);
+    return true;
+  }
+
+  stats() {
+    const min = Math.max(this.activeTime, 1) / 60;
+    const total = this.correct + this.wrong;
+    return {
+      score: this.score,
+      wave: this.wave,
+      maxWave: this.maxWave,
+      wpm: Math.round(this.correct / 5 / min),
+      acc: total ? Math.round(100 * this.correct / total) : 100,
+      bestCombo: this.bestCombo,
+      words: this.words,
+      minutes: this.activeTime / 60,
+      won: this.state === 'won',
+    };
+  }
+
+  drain() { const e = this.events; this.events = []; return e; }
+}
+
+function shareText(modeName, dateStr, st) {
+  const bar = st.maxWave === Infinity ? '' : '\n' + '■'.repeat(Math.min(st.wave, st.maxWave)) + '□'.repeat(Math.max(0, st.maxWave - st.wave));
+  return `Dizgi · ${modeName} ${dateStr}\n${st.won ? 'Tamamlandı' : 'Dalga ' + st.wave}` +
+    ` · ${st.score.toLocaleString('tr-TR')} puan\n${st.wpm} k/dk · %${st.acc} isabet · en uzun seri ${st.bestCombo}${bar}`;
+}
+
+const API = { W, H, PLAYER, HURT_DIST, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
+  trLower, trUpper, fold, hasTr, rng, dailySeed, waveSpec, waveCount, Target, Game, shareText };
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+else root.DIZGI = API;
+})(typeof window !== 'undefined' ? window : globalThis);

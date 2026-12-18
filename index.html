@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dizgi — yaz, vur, dağıt</title>
+<link rel="icon" type="image/png" href="yayin-gorsel/ikon.png">
+<meta name="description" content="Türkçe yazarak ateş etme oyunu: kelimeler gelir, yazdıkça vurulur, bitince saçılarak patlar.">
+<style>
+  html, body { margin: 0; height: 100%; background: #d9ccb2; overflow: hidden; }
+  canvas { display: block; position: absolute; left: 0; top: 0; outline: none; touch-action: none; }
+  #kopya { position: absolute; left: -9999px; top: 0; }
+  #giris { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Dizgi oyun alanı"></canvas>
+<textarea id="kopya" aria-hidden="true"></textarea>
+<textarea id="giris" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Yazı girişi"></textarea>
+<noscript>Dizgi için JavaScript gerekir.</noscript>
+<script src="mantik.js?v=0.2"></script>
+<script src="oyun.js?v=0.2"></script>
+</body>
+</html>
