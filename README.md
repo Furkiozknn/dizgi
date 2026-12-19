@@ -60,6 +60,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.3.1`: küçük pencere düzeni (960x540 ve 640x360): küçük yazılar büyüyor, menü kartları genişliyor.
 - `v0.3.0`: eşli mod (iki kişi tek klavye).
 - `v0.2.0`: ilk yayın.
 

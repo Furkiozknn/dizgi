@@ -42,3 +42,13 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 - Kelime havuzunu büyütmek (şimdi 396).
 - Kısa çerçeve hikâyesi.
 - Intel UHD'de, fiziksel klavyelerde ve mobilde deneme.
+
+## v0.3.1 (2026-12-19): küçük ekran
+
+- Tuval oranı korunarak küçülür; 960x540 ve 640x360'ta hiçbir şey kesilmez.
+- Küçük yazılar (24 px altı) en az ~11 ekran pikseli olacak kadar büyür (en çok 1,6 kat). 1280x720 ve üstünde değişiklik yok.
+- 640x360'ta menü ve ayar kartları 520'den 700'e genişler, büyüyen açıklamalar sığar.
+- İlk dalga ipucu topun iki yanına bölündü; artık topun üstüne binmiyor.
+- Denetim: `tools/kucuk.sh` (sunucu 8766) menü, ayarlar, düello, tek kişi, eşli ve son ekranını iki boyutta çeker. Gözle bakıldı: taşma yok. Testler 83/0.
+- Oyun içi kelimeler 26 px kalır (640x360'ta ~13 ekran pikseli).
+- Gerçek küçük pencerede elle oynanmadı.

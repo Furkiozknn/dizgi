@@ -15,7 +15,8 @@ const PAL = {
 };
 const FONT = '"Trebuchet MS", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const TITLE_FONT = '"Arial Black", "Segoe UI Black", "Trebuchet MS", Arial, sans-serif';
-function font(px, w) { return `${w || 'bold'} ${px}px ${FONT}`; }
+// küçük pencerede (ör. 640x360) küçük yazılar en az ~11 ekran pikseli olacak kadar büyür; 1280x720'de değişmez
+function font(px, w) { if (px < 24) px = Math.round(Math.max(px, Math.min(px * 1.6, 11 / scale))); return `${w || 'bold'} ${px}px ${FONT}`; }
 
 // ------------------------------------------------------------------ kurulum
 const cv = document.getElementById('c');
@@ -879,8 +880,9 @@ function drawHud() {
   }
   // alt ipucu: ilk dalgada
   if (g.wave === 1 && g.correct < 12) {
-    ctx.font = font(16); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
-    ctx.fillText('İlk harfi yaz, kelimeyi bitir  ·  Geri: kilidi bırak  ·  Esc: duraklat', W / 2, H - 14);
+    ctx.font = font(16); ctx.fillStyle = PAL.soluk; ctx.textBaseline = 'middle';   // topun iki yanında, üstüne binmez
+    ctx.textAlign = 'right'; ctx.fillText('İlk harfi yaz, kelimeyi bitir', W / 2 - 90, H - 14);
+    ctx.textAlign = 'left'; ctx.fillText('Geri: kilidi bırak  ·  Esc: duraklat', W / 2 + 90, H - 14);
   }
 }
 
@@ -1022,7 +1024,7 @@ function menuList(items, x0, y0, labelFn, descFn, step, hh) {
     const word = menuWord(it.word);
     const sel = i === app.menuSel;
     const typedOk = app.menuTyped && D.fold(it.word).startsWith(app.menuTyped);
-    const w = 520, h = hh || 54, x = x0 - w / 2;
+    const w = scale < 0.7 ? 700 : 520, h = hh || 54, x = x0 - w / 2;   // küçük ekranda büyüyen açıklama sığsın
     card(x, y, w, h, { stroke: sel || typedOk ? PAL.pembe : PAL.murekkep, line: sel || typedOk ? 3 : 2, shade: sel ? DOT_PINK : DOT_BLUE });
     ctx.font = font(28); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     let cx = x + 24;
