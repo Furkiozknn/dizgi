@@ -11,7 +11,7 @@
   - sonsuz.
   - günlük: herkese aynı dizi, paylaşılabilir sonuç metni.
   - düello: iki kişi sırayla, aynı tohum, yan yana sonuç.
-  - eşli: iki kişi tek klavyede, sol yarı (Q–T, A–G, Z–B) 1. oyuncu, sağ yarı 2. oyuncu. Her kelimeyi birlikte yazarlar; can ve seri ortak, sıradaki harfin altı sahibinin renginde. Katkı fiziksel tuş konumuyla sayılır; harf rengi ipucu Türkçe Q düzenine göredir (F klavyede ipucu yanıltabilir). Ekran görüntüsü headless Chrome ile alındı (yayin-gorsel/ekran-5.png); gerçek klavyeyle iki kişi denenmedi (Chrome uzantısı bağlı değildi). Rahat tempoda başlar. Esin: BESINCI-GRUP.md "Mevcut oyunlara girdiler".
+  - eşli: iki kişi tek klavyede, sol yarı (Q–T, A–G, Z–B) 1. oyuncu, sağ yarı 2. oyuncu. Her kelimeyi birlikte yazarlar; can ve seri ortak, sıradaki harfin altı sahibinin renginde. Katkı fiziksel tuş konumuyla sayılır; harf rengi ipucu Türkçe Q düzenine göredir (F klavyede ipucu yanıltabilir). Ekran görüntüsü headless Chrome ile alındı (yayin-gorsel/ekran-5.png); gerçek klavyeyle iki kişi denenmedi (Chrome uzantısı bağlı değildi). Rahat tempoda başlar.
 - **Ayarlar:** ses, müzik, sarsıntı, Türkçe karaktersiz kelimeler, rahat tempo. localStorage `dizgi_v1` anahtarında saklanır.
 - **Testler:** `node tests/test.js` → 83 geçti, 0 kaldı.
 - **Profiller:**
@@ -26,7 +26,7 @@
     - `?sahne=ayar|duello|ikon`
     - `?baslik=y`: afiş başlığı.
     - `?secme=0`: seçim ekranında bekler.
-- **Değerlendirme yapıldı:** 2026-12-18 (`DEGERLENDIRME.md`). Rekabet incelemesi: `REKABET.md`.
+- **Değerlendirme yapıldı:** 2026-12-18. Rekabet incelemesi de yapıldı.
 - **Yayın görselleri:** `yayin-gorsel/` (kapak 630×500, ikon 512, afiş 1280×640, ekran-1..4 1280×720).
 - **Son yedek:** `_yedek\yazma-oyunu_20261218-175155_degerlendirme-sonrasi.zip` (önceki: `..._20261218-173512_ilk-surum.zip`).
 

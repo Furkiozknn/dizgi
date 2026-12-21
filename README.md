@@ -56,7 +56,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 - `mantik.js`: oyun kuralları (görüntüden bağımsız, Node'da da çalışır)
 - `oyun.js`: çizim, ses, girdi
 - `tests/`, `tools/`: testler ve ölçüm araçları
-- `DURUM.md`: durum, `DEGERLENDIRME.md`: oyuncu profilleriyle değerlendirme, `REKABET.md`: rakip incelemesi
+- `DURUM.md`: durum
 
 ## Sürüm
 
