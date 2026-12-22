@@ -969,6 +969,7 @@ function drawHud() {
   // alt ipucu: ilk dalgada
   if (g.wave === 1 && g.correct < 12) {
     ctx.font = font(16); ctx.fillStyle = PAL.soluk; ctx.textBaseline = 'middle';   // topun iki yanında, üstüne binmez
+    if (dokunmatik) { ctx.textAlign = 'center'; ctx.fillText('İlk harfi yaz, kelimeyi bitir', W / 2, H - 160); return; }   // altta ekran düğmeleri var
     ctx.textAlign = 'right'; ctx.fillText('İlk harfi yaz, kelimeyi bitir', W / 2 - 90, H - 14);
     ctx.textAlign = 'left'; ctx.fillText('Geri: kilidi bırak  ·  Esc: duraklat', W / 2 + 90, H - 14);
   }

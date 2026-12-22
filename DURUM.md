@@ -68,3 +68,6 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 ## v0.7.0 (22.12.2026)
 - Kendi kelime listen: Ayarlar'dan yaz, yapıştır ya da dosyadan al; liste yalnız cihazında kalır, günlük oyun herkese aynı kalır.
 - Kelime listesi: `listeOku` (2-14 harf, en çok 600), `listeKova`, en az 12 kelime; rekoru `<mod>_liste` olarak ayrı.
+
+## v0.7.1 (22.12.2026)
+- Telefonda ilk ipucu ekran düğmelerinin arkasında kalmıyor.
