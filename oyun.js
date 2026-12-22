@@ -25,7 +25,8 @@ const params = new URLSearchParams(location.search);
 let scale = 1, dpr = 1, offX = 0, offY = 0;
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const sw = window.innerWidth, sh = window.innerHeight;
+  const vv = window.visualViewport;   // ekran klavyesi açıkken kalan alan
+  const sw = window.innerWidth, sh = Math.min(window.innerHeight, vv ? vv.height * vv.scale : 1e9);
   scale = Math.min(sw / W, sh / H);
   const cw = Math.round(W * scale), ch = Math.round(H * scale);
   offX = Math.floor((sw - cw) / 2); offY = Math.floor((sh - ch) / 2);
@@ -34,6 +35,7 @@ function resize() {
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
 }
 window.addEventListener('resize', resize);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 resize();
 
 // ------------------------------------------------------------------ kayit
@@ -401,6 +403,20 @@ function gameKey(e, ch) {
     app.coop.miss[side] += g.wrong - w0;
   }
   handleEvents();
+}
+
+// telefon: klavye dokununca acilir; Geri Al, Enter ve Esc sanal klavyede guvenilir gelmedigi icin ekranda dugme olur
+const dokEl = document.getElementById('dok');
+let dokunmatik = false;
+window.addEventListener('touchstart', () => { dokunmatik = true; }, { capture: true, passive: true });
+cv.addEventListener('click', () => { if (dokunmatik) focusInput(); });
+for (const b of dokEl.querySelectorAll('button')) b.addEventListener('pointerdown', e => {
+  e.preventDefault(); routeKey({ key: b.dataset.tus, shiftKey: false, getModifierState: () => false, preventDefault() {} }, null); focusInput();
+});
+function dokGuncelle() {
+  const acik = dokunmatik && app.screen === 'oyun', alt = offY + H * scale;
+  dokEl.style.display = acik ? 'flex' : 'none';
+  if (acik) { dokEl.style.top = Math.max(0, Math.min(alt + 8, window.innerHeight - 50)) + 'px'; }
 }
 
 // fare: menude tiklama
@@ -1271,6 +1287,7 @@ function frame(now) {
   if (app.fpsAcc.length >= 30) { const s = app.fpsAcc.reduce((a, b) => a + b, 0); app.fps = Math.round(app.fpsAcc.length / s); app.fpsAcc.length = 0; }
   update(dt);
   render();
+  dokGuncelle();
   requestAnimationFrame(frame);
 }
 

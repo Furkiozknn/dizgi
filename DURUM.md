@@ -52,3 +52,7 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 - Denetim: `tools/kucuk.sh` (sunucu 8766) menü, ayarlar, düello, tek kişi, eşli ve son ekranını iki boyutta çeker. Gözle bakıldı: taşma yok. Testler 83/0.
 - Oyun içi kelimeler 26 px kalır (640x360'ta ~13 ekran pikseli).
 - Gerçek küçük pencerede elle oynanmadı.
+
+## Dokunmatik (v0.5.0, 22.12.2026)
+- `#dok` düğmeleri ve `dokGuncelle` (oyun.js); yazı gizli `#giris` kutusundan gelir.
+- 844x390 ve dik ekran benzetiminde denendi; gerçek telefonda denenmedi.
