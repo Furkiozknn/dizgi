@@ -40,13 +40,14 @@ resize();
 
 // ------------------------------------------------------------------ kayit
 const SAVE_KEY = 'dizgi_v1';
-let save = { best: {}, daily: {}, settings: { ses: true, muzik: true, sarsinti: true, ascii: false, rahat: false } };
+let save = { best: {}, daily: {}, liste: '', listeAcik: false, settings: { ses: true, muzik: true, sarsinti: true, ascii: false, rahat: false } };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (s && typeof s === 'object') {
     save.best = s.best && typeof s.best === 'object' ? s.best : {};
     save.daily = s.daily && typeof s.daily === 'object' ? s.daily : {};
     Object.assign(save.settings, s.settings || {});
+    save.liste = typeof s.liste === 'string' ? s.liste : ''; save.listeAcik = !!s.listeAcik;
   }
 } catch (e) { /* bozuk kayit: varsayilanla devam */ }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
@@ -262,7 +263,7 @@ function todayStr(d) { return `${String(d.getDate()).padStart(2, '0')}.${String(
 function newGame(mode, seed, from) {
   app.mode = mode;
   app.seed = seed;
-  app.game = new D.Game({ mode, seed, dil: Ortak.en ? 'en' : 'tr', ascii: save.settings.ascii, relaxed: (save.settings.rahat || mode === 'esli') && mode !== 'gunluk' && mode !== 'duello' });
+  app.game = new D.Game({ mode, seed, dil: Ortak.en ? 'en' : 'tr', ascii: save.settings.ascii, liste: kendiListe(), relaxed: (save.settings.rahat || mode === 'esli') && mode !== 'gunluk' && mode !== 'duello' });
   app.coop = { hit: [0, 0], miss: [0, 0] };   // eşli mod: sol / sağ yarı katkısı
   if (mode === 'esli') toast('Sol yarı 1. oyuncu, sağ yarı 2. oyuncu: her kelimeyi birlikte yazın.', 4.5);
   app.screen = 'oyun';
@@ -272,6 +273,28 @@ function newGame(mode, seed, from) {
   app.game.start(from);
   handleEvents();
 }
+
+// kendi kelime listesi: Ayarlar › liste
+function kendiListe() { const l = save.listeAcik ? D.listeOku(save.liste) : []; return l.length >= D.LISTE_EN_AZ ? l : null; }
+const rekorAdi = mode => mode !== 'gunluk' && kendiListe() ? mode + '_liste' : mode;   // kendi listenin rekoru ayrı tutulur
+const listeEl = document.getElementById('liste'), listeYazi = document.getElementById('listeYazi');
+let listeAcikMi = false;
+function listeSay() {
+  const l = D.listeOku(listeYazi.value), az = l.length < D.LISTE_EN_AZ;
+  document.getElementById('listeSayi').textContent = Ortak.T(az ? `${l.length} kelime · en az ${D.LISTE_EN_AZ} gerekli` : `${l.length} kelime hazır`);
+  document.getElementById('listeTamam').disabled = az;
+}
+function listeAc() { listeAcikMi = true; listeEl.style.display = 'flex'; listeYazi.value = save.liste; document.getElementById('listeKapat').style.display = kendiListe() ? '' : 'none'; listeSay(); listeYazi.focus(); }
+function listeBitir(kaydet) {
+  if (kaydet === true) { save.liste = D.listeOku(listeYazi.value).join(' '); save.listeAcik = true; }
+  if (kaydet === false) save.listeAcik = false;
+  persist(); listeAcikMi = false; listeEl.style.display = 'none'; Audio.ui(); focusInput();
+}
+listeYazi.addEventListener('input', listeSay);
+document.getElementById('listeTamam').addEventListener('click', () => listeBitir(true));
+document.getElementById('listeKapat').addEventListener('click', () => listeBitir(false));
+document.getElementById('listeVazgec').addEventListener('click', () => listeBitir());
+document.getElementById('listeDosya').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { listeYazi.value = (await f.slice(0, 200000).text()); listeSay(); } });
 
 function startMode(mode) {
   Audio.ui();
@@ -304,6 +327,7 @@ const SETTINGS = [
   { id: 'sarsinti', word: 'sarsıntı', en: 'shake', label: 'Ekran sarsıntısı' },
   { id: 'ascii', word: 'karaktersiz', en: 'plain', label: 'Türkçe karaktersiz kelimeler' },
   { id: 'rahat', word: 'rahat', en: 'relaxed', label: 'Rahat tempo (yavaş kelimeler)' },
+  { id: 'liste', word: 'liste', en: 'list', label: 'Kendi kelimelerin' },
   { id: 'geri', word: 'geri', en: 'back', label: 'Ana menüye dön' },
 ];
 const soz = it => Ortak.en ? it.en : it.word;     // menüler yazarak seçildiği için kelime de dile göre değişir
@@ -323,6 +347,7 @@ function menuMatch(items, ch) {   // ortak "yazarak sec" mantigi; tamamlanan oge
 }
 function toggleSetting(id) {
   if (id === 'geri') { app.screen = 'menu'; Audio.ui(); return; }
+  if (id === 'liste') { listeAc(); return; }
   save.settings[id] = !save.settings[id];
   persist(); Audio.apply(); Audio.ui();
 }
@@ -336,13 +361,14 @@ function keyChar(e) {
 // Girdi iki yoldan gelir: tus olayi (fiziksel klavye) ve gizli kutuya metin girisi (sanal klavye, IME,
 // bazi otomasyon araclari). Tus olayinda islenen karakter kutuya dusmesin diye engellenir.
 const inputBox = document.getElementById('giris');
-function focusInput() { try { inputBox.focus({ preventScroll: true }); } catch (e) { inputBox.focus(); } }
+function focusInput() { if (listeAcikMi) return; try { inputBox.focus({ preventScroll: true }); } catch (e) { inputBox.focus(); } }
 inputBox.addEventListener('input', e => {
   const text = inputBox.value || e.data || '';
   inputBox.value = '';
   for (const c of text) routeKey({ key: c, shiftKey: false, getModifierState: () => false, preventDefault() {} }, c);
 });
 window.addEventListener('keydown', e => {
+  if (listeAcikMi) { if (e.key === 'Escape') listeBitir(); return; }
   if (e.isComposing || e.keyCode === 229) return;   // IME: metin 'input' ile gelecek
   const ch = keyChar(e);
   if (ch || e.key === ' ' || e.key === 'Backspace' || e.key === "'" || e.key === '/' || e.key === 'Tab') e.preventDefault();
@@ -580,7 +606,7 @@ function bigSplat(x, y, c) {
 // ------------------------------------------------------------------ bitis
 function onEnd() {
   const g = app.game, st = g.stats();
-  const key = app.mode;
+  const key = rekorAdi(app.mode);
   const prevBest = save.best[key] || 0;
   const isBest = st.score > prevBest && !g.resumed;
   if (!DEV) {
@@ -1109,17 +1135,17 @@ function drawMenu() {
   ctx.fillText('yaz · vur · dağıt', W / 2, 214);
   menuList(MENU, W / 2, 246, it => startMode(it.id), it => {
     if (it.id === 'gunluk') { const k = String(D.dailySeed(new Date())); return save.daily[k] ? `bugün: ${save.daily[k].score.toLocaleString('tr-TR')} puan` : it.desc; }
-    if (save.best[it.id]) return `${it.desc} · rekor ${save.best[it.id].toLocaleString('tr-TR')}`;
+    if (save.best[rekorAdi(it.id)]) return `${it.desc} · rekor ${save.best[rekorAdi(it.id)].toLocaleString('tr-TR')}`;
     return it.desc;
   }, 57, 49);
   ctx.font = font(16, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
   ctx.fillText('Seçmek için kelimeyi yaz, oklarla gezin ya da tıkla.', W / 2, 610);
-  ctx.fillText(Ortak.en ? 'English words, any keyboard' : save.settings.ascii ? 'Türkçe karaktersiz kelimeler açık' : 'Türkçe Q klavye: ç ğ ı ö ş ü ve İ/ı ayrımı geçerli', W / 2, 636);
+  ctx.fillText(kendiListe() ? `Kendi listen açık: ${kendiListe().length} kelime (günlük hariç)` : Ortak.en ? 'English words, any keyboard' : save.settings.ascii ? 'Türkçe karaktersiz kelimeler açık' : 'Türkçe Q klavye: ç ğ ı ö ş ü ve İ/ı ayrımı geçerli', W / 2, 636);
 }
 
 function drawSettings() {
   risoText('Ayarlar', W / 2, 120, 56, PAL.murekkep, { font: `900 56px ${TITLE_FONT}`, shadow: PAL.pembe, off: 3 });
-  menuList(ayarlar(), W / 2, 200, it => toggleSetting(it.id), it => it.id === 'geri' ? it.label : `${it.label}: ${save.settings[it.id] ? 'açık' : 'kapalı'}`);
+  menuList(ayarlar(), W / 2, 186, it => toggleSetting(it.id), it => it.id === 'geri' ? it.label : it.id === 'liste' ? `${it.label}: ${kendiListe() ? kendiListe().length + ' kelime' : 'kapalı'}` : `${it.label}: ${save.settings[it.id] ? 'açık' : 'kapalı'}`, 61, 51);
   ctx.font = font(16, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
   ctx.fillText('Değiştirmek için kelimeyi yaz ya da tıkla. Esc: geri', W / 2, 622);
 }

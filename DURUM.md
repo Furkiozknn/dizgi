@@ -64,3 +64,7 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 ## v0.6.2 (22.12.2026)
 - Telefonda dik tutunca yan çevirme uyarısı; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
 - Dokunmatikte ayrı metin: çeviri tablosunda `DOKUNMA`. Paylaşma düğmesi tıklanarak denendi.
+
+## v0.7.0 (22.12.2026)
+- Kendi kelime listen: Ayarlar'dan yaz, yapıştır ya da dosyadan al; liste yalnız cihazında kalır, günlük oyun herkese aynı kalır.
+- Kelime listesi: `listeOku` (2-14 harf, en çok 600), `listeKova`, en az 12 kelime; rekoru `<mod>_liste` olarak ayrı.

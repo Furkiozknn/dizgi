@@ -137,6 +137,18 @@ function kovala(words) {
   for (const w of words) { const n = w.length; b[n <= 4 ? 'k' : n <= 6 ? 'o' : n <= 8 ? 'u' : 'c'].push(w); }
   return b;
 }
+// Oyuncunun kendi listesi: her ayraçla bölünür; yalnız harf, 2-14 harf, tekrarsız, en çok 600 kelime.
+const LISTE_EN_AZ = 12;
+function listeOku(text) {
+  const out = uniqueWords(trLower(String(text).slice(0, 60000)).normalize('NFC').replace(/[^\p{L}]+/gu, ' ')).filter(w => /^[a-zçğıöşü]{2,14}$/.test(w));
+  return out.slice(0, 600);
+}
+// Boş ya da çok küçük kova, uzunluğu en yakın kelimelerle dolar: her dalga oynanabilir kalır.
+function listeKova(words) {
+  const b = kovala(words), hedef = { k: 4, o: 6, u: 8, c: 10 };
+  for (const k in b) if (b[k].length < 6) b[k] = words.slice().sort((x, y) => Math.abs(x.length - hedef[k]) - Math.abs(y.length - hedef[k])).slice(0, 8);
+  return b;
+}
 const BUCKETS = kovala(WORDS), BUCKETS_EN = kovala(WORDS_EN);
 
 function rng(seed) {                       // mulberry32: kucuk, hizli, tohumlu
@@ -233,7 +245,9 @@ class Game {
     this.seed = (opts.seed === undefined ? 12345 : opts.seed) >>> 0;
     this.en = opts.dil === 'en';
     this.ascii = !!opts.ascii || this.en;   // İngilizcede I/ı ayrımı olmaz
-    this.kova = this.en ? BUCKETS_EN : BUCKETS;
+    this.liste = opts.liste && opts.liste.length >= LISTE_EN_AZ && this.mode !== 'gunluk' ? opts.liste : null;   // günlük herkese aynı kalır
+    this.kova = this.liste ? listeKova(this.liste) : this.en ? BUCKETS_EN : BUCKETS;
+    this.tazele = this.liste ? Math.min(120, Math.floor(this.liste.length * 0.6)) : 120;
     this.relaxed = !!opts.relaxed;   // rahat tempo: yeni baslayanlar icin
     this.r = rng(this.seed);
     this.wave = 0;
@@ -294,7 +308,7 @@ class Game {
       // ayni ilk harfle ekranda kelime varsa baskasini dene (kilit karisikligini azaltir)
       if (tries < 20 && this.targets.some(x => x.current[0] === t[0] && x !== this.boss)) continue;
       this.used.add(t);
-      if (this.used.size > 120) this.used.clear();
+      if (this.used.size > this.tazele) this.used.clear();
       return t;
     }
     return this.norm(this.r.pick(this.kova.k));
@@ -627,7 +641,7 @@ function shareText(modeName, dateStr, st) {
     ` · ${st.score.toLocaleString('tr-TR')} puan\n${st.wpm} k/dk · %${st.acc} isabet · en uzun seri ${st.bestCombo} · zincir ${st.bestChain || 0}${bar}`;
 }
 
-const API = { W, H, PLAYER, HURT_DIST, WORDS_EN, BUCKETS_EN, SENTENCES_EN, SHORT_EN, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
+const API = { listeOku, LISTE_EN_AZ, W, H, PLAYER, HURT_DIST, WORDS_EN, BUCKETS_EN, SENTENCES_EN, SHORT_EN, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
   trLower, trUpper, fold, endLetter, hasTr, rng, dailySeed, waveSpec, waveCount, Target, Game, shareText, keySide };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.DIZGI = API;

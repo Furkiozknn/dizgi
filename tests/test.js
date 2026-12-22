@@ -236,5 +236,18 @@ test('zincir_kurulabilir_kelimeler_gelir', () => {
   ok(bag / n > 0.45, 'uyan kelime orani ' + (bag / n).toFixed(2));
 });
 
+test('kendi_kelime_listesi', () => {
+  const metin = 'Elma, ARMUT;kiraz\nIŞIK İncir x 123 elma çok-güzel dut üzüm şeftali karpuz kavun muz nar ayva <b>';
+  const l = D.listeOku(metin);
+  ok(l.includes('ışık') && l.includes('incir') && l.includes('güzel') && !l.includes('x') && l.filter(w => w === 'elma').length === 1, 'ayikla: ' + l.join(' '));
+  for (const mode of ['sefer', 'duello', 'sonsuz', 'esli']) {
+    const g = new D.Game({ seed: 4, mode, liste: l }); g.start();
+    for (const w of [1, 3, 7, 8]) { g.targets.length = 0; g.spec = Object.assign({}, D.SEFER[w - 1]); for (let i = 0; i < 25; i++) { const t = g.spawn('normal'); ok(l.includes(t.text), mode + ' yalniz listeden: ' + t.text); g.targets.length = Math.min(g.targets.length, 4); } }
+  }
+  const a = new D.Game({ seed: 9, mode: 'gunluk', liste: l }), b = new D.Game({ seed: 9, mode: 'gunluk' }); a.start(); b.start();
+  ok(a.spawn('normal').text === b.spawn('normal').text, 'gunluk listeden etkilenmez');
+  ok(!new D.Game({ liste: ['bir', 'iki'] }).liste, 'kisa liste kullanilmaz');
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);
