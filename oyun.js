@@ -362,10 +362,15 @@ function keyChar(e) {
 // bazi otomasyon araclari). Tus olayinda islenen karakter kutuya dusmesin diye engellenir.
 const inputBox = document.getElementById('giris');
 function focusInput() { if (listeAcikMi) return; try { inputBox.focus({ preventScroll: true }); } catch (e) { inputBox.focus(); } }
-inputBox.addEventListener('input', e => {
-  const text = inputBox.value || e.data || '';
-  inputBox.value = '';
-  for (const c of text) routeKey({ key: c, shiftKey: false, getModifierState: () => false, preventDefault() {} }, c);
+// Ekran klavyesi kutudaki metni kendi belleğinde de tutar: her harfte kutuyu boşaltmak hızlı yazarken harf yutuyordu.
+// Kutu dolu kalır, yalnız yeni eklenen harfler işlenir; yazmaya ara verilince boşaltılır.
+let kutuSon = '', kutuBos = 0;
+inputBox.addEventListener('input', () => {
+  const y = inputBox.value; let i = 0;
+  while (i < kutuSon.length && i < y.length && y[i] === kutuSon[i]) i++;
+  kutuSon = y;
+  clearTimeout(kutuBos); kutuBos = setTimeout(() => { inputBox.value = kutuSon = ''; }, y.length > 400 ? 300 : 4000);
+  for (const c of y.slice(i)) if (c !== '\n') routeKey({ key: c, shiftKey: false, getModifierState: () => false, preventDefault() {} }, c);
 });
 window.addEventListener('keydown', e => {
   if (listeAcikMi) { if (e.key === 'Escape') listeBitir(); return; }
@@ -423,6 +428,7 @@ function gameKey(e, ch) {
   if (!ch) return;
   let alt = null;
   if (ch === 'I' && !e.shiftKey && e.getModifierState && e.getModifierState('CapsLock')) alt = 'i';
+  g.duz = dokunmatik;   // telefon klavyesinde ı ğ ü ş ö ç uzun basmayla çıkar: düz harf de geçer
   const c0 = g.correct, w0 = g.wrong;
   g.key(ch, alt);
   if (app.mode === 'esli' && app.coop) {
@@ -444,7 +450,11 @@ for (const b of dokEl.querySelectorAll('button')) b.addEventListener('pointerdow
 function dokGuncelle() {
   const acik = dokunmatik && app.screen === 'oyun', alt = offY + H * scale;
   dokEl.style.display = acik ? 'flex' : 'none';
-  if (acik) { dokEl.style.top = Math.max(0, Math.min(alt + 8, window.innerHeight - 50)) + 'px'; }
+  if (!acik) return;
+  const yanda = window.innerHeight - alt < 56 && offX >= 96;   // altta yer yok, yanda var (yatay tutuş): sola alt alta
+  dokEl.style.flexDirection = yanda ? 'column' : 'row';
+  dokEl.style.right = yanda ? 'auto' : '0'; dokEl.style.left = yanda ? '8px' : '0'; dokEl.style.width = yanda ? offX - 16 + 'px' : 'auto';
+  dokEl.style.top = yanda ? Math.max(4, offY + H * scale / 2 - 74) + 'px' : Math.max(0, Math.min(alt + 8, window.innerHeight - 50)) + 'px';
 }
 
 // dik tutulan telefonda yazılar çok küçük kalır: bir kez uyar, dokununca kapanır

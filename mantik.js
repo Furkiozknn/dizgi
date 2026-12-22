@@ -277,6 +277,7 @@ class Game {
     this.waveMisses = 0;
     this.waveTime = 0;
     this.foldMiss = 0;
+    this.duz = false;      // dokunmatik: Türkçe harfin yerine düz harf de geçer (tam eşleşme önce)
     this.spec = null;
     this.used = new Set();
     this.link = null;          // kelime zinciri: son biten kelimenin son harfi (ğ → g)
@@ -487,6 +488,7 @@ class Game {
     if (!this.lock) {
       let cands = this.targets.filter(match(ch));
       if (!cands.length && altCh) { cands = this.targets.filter(match(altCh)); if (cands.length) ch = altCh; }
+      if (!cands.length && this.duz) cands = this.targets.filter(t => fold(t.next) === ch);
       if (!cands.length) return this.miss(ch, null);
       // en tehlikeli: oyuncuya en yakin (patron en sona)
       cands.sort((a, b) => (a.kind === 'patron') - (b.kind === 'patron') || b.y - a.y);
@@ -495,6 +497,7 @@ class Game {
     }
     const t = this.lock;
     if (t.next !== ch && altCh && t.next === altCh) ch = altCh;
+    if (this.duz && fold(t.next) === ch) ch = t.next;
     if (t.next !== ch) return this.miss(ch, t);
     t.typed += 1;
     this.correct += 1;
@@ -595,12 +598,12 @@ class Game {
 
   // dalga arasi: yukseltmenin kelimesini yazarak sec
   typeChoice(ch) {
-    const want = this.choiceTyped + ch;
-    const ok = this.choices.filter(c => this.soz(c).startsWith(want));
+    const n = s => this.duz ? fold(s) : s, want = n(this.choiceTyped + ch);
+    const ok = this.choices.filter(c => n(this.soz(c)).startsWith(want));
     if (!ok.length) { this.choiceTyped = ''; this.events.push({ t: 'miss', id: 0, ch }); return false; }
     this.choiceTyped = want;
     this.events.push({ t: 'choicehit' });
-    const full = ok.find(c => this.soz(c) === want);
+    const full = ok.find(c => n(this.soz(c)) === want);
     if (full) this.choose(full.id);
     return true;
   }

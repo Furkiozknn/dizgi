@@ -249,5 +249,18 @@ test('kendi_kelime_listesi', () => {
   ok(!new D.Game({ liste: ['bir', 'iki'] }).liste, 'kisa liste kullanilmaz');
 });
 
+test('dokunmatik_duz_harf', () => {
+  const g = new D.Game({ seed: 3 }); g.start(); g.targets.length = 0;
+  const koy = (w, y) => { const t = g.spawn('normal'); t.text = w; t.kind = 'normal'; t.shield = null; t.y = y; return t; };
+  const i1 = koy('ışık', 300), i2 = koy('incir', 100);
+  ok(!g.key('s'), 'kapaliyken duz harf gecmez'); g.duz = true;
+  g.key('i'); ok(g.lock === i2, 'tam eslesme once gelir'); g.unlock();
+  g.targets.splice(g.targets.indexOf(i2), 1);
+  for (const c of 'isik') g.key(c);
+  ok(!g.targets.includes(i1), 'isik yazinca ışık biter');
+  g.state = 'break'; g.choices = [{ id: 'x' }]; g.soz = () => 'çığ'; let sec = ''; g.choose = id => { sec = id; };
+  for (const c of 'cig') g.key(c); ok(sec === 'x', 'secim duz harfle');
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);

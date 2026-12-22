@@ -65,6 +65,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.7.2`: tablette hızlı yazınca harf kaybolmaz; dokunmatikte ı ğ ü ş ö ç yerine düz harf de geçer; Bırak, Roket ve Duraklat düğmeleri topu örtmez. Android geri tuşu oyunu duraklatır, sayfadan çıkarmaz; duraklatınca dil ve ses düğmeleri skoru örtmez, menüde sürüm yazar.
 - `v0.7.1`: telefonda ilk ipucu ekran düğmelerinin arkasında kalmıyor.
 - `v0.7.0`: kendi kelime listen: Ayarlar'dan yaz, yapıştır ya da dosyadan al; liste yalnız cihazında kalır, günlük oyun herkese aynı kalır.
 - `v0.6.2`: telefonda dik tutunca yan çevirme uyarısı; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.

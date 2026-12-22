@@ -71,3 +71,6 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## v0.7.1 (22.12.2026)
 - Telefonda ilk ipucu ekran düğmelerinin arkasında kalmıyor.
+
+## v0.7.2 (23.12.2026)
+- Tablette hızlı yazınca harf kaybolmaz; dokunmatikte ı ğ ü ş ö ç yerine düz harf de geçer; Bırak, Roket ve Duraklat düğmeleri topu örtmez. Android geri tuşu oyunu duraklatır, sayfadan çıkarmaz; duraklatınca dil ve ses düğmeleri skoru örtmez, menüde sürüm yazar.

@@ -160,4 +160,5 @@ window.DOKUNMA = [
   ["Seçmek için kelimeyi yaz, oklarla gezin ya da tıkla.", "Seçmek için dokun.", "Tap to choose."],
   ["Değiştirmek için kelimeyi yaz ya da tıkla. Esc: geri", "Değiştirmek için dokun.", "Tap to change."],
   ["Kelimeyi yaz ya da tıkla", "Dokun", "Tap"],
+  ["Esc ya da \"devam\" yaz: sürdür", "Duraklat düğmesine dokun ya da \"devam\" yaz: sürdür", "Tap Pause or type \"resume\": continue"],
 ];
