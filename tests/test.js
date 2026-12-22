@@ -28,6 +28,13 @@ test('kelime_listesi', () => {
   ok(D.WORDS.every(w => w === D.trLower(w) && /^[a-zçğıöşü ]+$/.test(w)), 'hepsi kucuk harf, yalniz Turkce alfabe');
   for (const k of ['k', 'o', 'u', 'c']) ok(D.BUCKETS[k].length >= 25, 'kova dolu: ' + k + ' ' + D.BUCKETS[k].length);
   ok(D.WORDS.filter(D.hasTr).length > 100, 'Turkce harfli kelime cok');
+  ok(D.WORDS_EN.length >= 400 && D.WORDS_EN.every(w => /^[a-z]+$/.test(w)), 'İngilizce kelimeler: ' + D.WORDS_EN.length);
+  ok(Object.values(D.BUCKETS_EN).every(b => b.length >= 60), 'her uzunlukta yeterince İngilizce kelime');
+  ok(D.SENTENCES_EN.length >= 12 && D.SHORT_EN.length >= 4 && D.SENTENCES_EN.every(s => /^[a-z ]+$/.test(s)), 'İngilizce atasözleri');
+  ok(new Set(D.UPGRADES.map(u => u.en)).size === D.UPGRADES.length, 'güçlendirmelerin İngilizcesi var');
+  { const g = new D.Game({ mode: 'sefer', seed: 7, dil: 'en' }); g.start(); for (let i = 0; i < 400; i++) g.update(1 / 60);
+    ok(g.targets.length > 0 && g.targets.every(t => D.WORDS_EN.includes(t.text)), 'İngilizce oyunda İngilizce kelime gelir');
+    const h = g.targets[0].text[0].toUpperCase(); ok(g.key(h), 'büyük harf de tutar: ' + h); }
   ok(D.SENTENCES.length >= 12 && D.SHORT_SENTENCES.length >= 4, 'patron cumleleri');
   ok(D.UPGRADES.every(u => !D.hasTr(u.word)), 'yukseltme kelimeleri her klavyede yazilir');
 });

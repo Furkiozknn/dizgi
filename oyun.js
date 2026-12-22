@@ -118,7 +118,7 @@ const Audio = (() => {
     comp.threshold.value = -14; comp.ratio.value = 4;
     master = ac.createGain(); master.gain.value = 0.8;
     sfx = ac.createGain(); mus = ac.createGain(); mus.gain.value = 0.32;
-    sfx.connect(master); mus.connect(master); master.connect(comp); comp.connect(ac.destination);
+    sfx.connect(master); mus.connect(master); master.connect(comp); comp.connect(Ortak.ses(ac));
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -262,7 +262,7 @@ function todayStr(d) { return `${String(d.getDate()).padStart(2, '0')}.${String(
 function newGame(mode, seed, from) {
   app.mode = mode;
   app.seed = seed;
-  app.game = new D.Game({ mode, seed, ascii: save.settings.ascii, relaxed: (save.settings.rahat || mode === 'esli') && mode !== 'gunluk' && mode !== 'duello' });
+  app.game = new D.Game({ mode, seed, dil: Ortak.en ? 'en' : 'tr', ascii: save.settings.ascii, relaxed: (save.settings.rahat || mode === 'esli') && mode !== 'gunluk' && mode !== 'duello' });
   app.coop = { hit: [0, 0], miss: [0, 0] };   // eşli mod: sol / sağ yarı katkısı
   if (mode === 'esli') toast('Sol yarı 1. oyuncu, sağ yarı 2. oyuncu: her kelimeyi birlikte yazın.', 4.5);
   app.screen = 'oyun';
@@ -291,30 +291,32 @@ function startMode(mode) {
 
 // ------------------------------------------------------------------ menuler (yazarak secilir)
 const MENU = [
-  { id: 'sefer', word: 'sefer', desc: '10 dalga, sonunda patron' },
-  { id: 'sonsuz', word: 'sonsuz', desc: 'dalgalar bitmez, hız artar' },
-  { id: 'gunluk', word: 'günlük', desc: 'herkese aynı kelimeler' },
-  { id: 'duello', word: 'düello', desc: 'iki kişi sırayla, aynı dalgalar' },
-  { id: 'esli', word: 'eşli', desc: 'iki kişi tek klavye: sol yarı + sağ yarı' },
-  { id: 'ayar', word: 'ayarlar', desc: 'ses, müzik, karaktersiz kelimeler' },
+  { id: 'sefer', word: 'sefer', en: 'campaign', desc: '10 dalga, sonunda patron' },
+  { id: 'sonsuz', word: 'sonsuz', en: 'endless', desc: 'dalgalar bitmez, hız artar' },
+  { id: 'gunluk', word: 'günlük', en: 'daily', desc: 'herkese aynı kelimeler' },
+  { id: 'duello', word: 'düello', en: 'duel', desc: 'iki kişi sırayla, aynı dalgalar' },
+  { id: 'esli', word: 'eşli', en: 'coop', desc: 'iki kişi tek klavye: sol yarı + sağ yarı' },
+  { id: 'ayar', word: 'ayarlar', en: 'settings', desc: 'ses, müzik, karaktersiz kelimeler' },
 ];
 const SETTINGS = [
-  { id: 'ses', word: 'ses', label: 'Ses efektleri' },
-  { id: 'muzik', word: 'müzik', label: 'Müzik' },
-  { id: 'sarsinti', word: 'sarsıntı', label: 'Ekran sarsıntısı' },
-  { id: 'ascii', word: 'karaktersiz', label: 'Türkçe karaktersiz kelimeler' },
-  { id: 'rahat', word: 'rahat', label: 'Rahat tempo (yavaş kelimeler)' },
-  { id: 'geri', word: 'geri', label: 'Ana menüye dön' },
+  { id: 'ses', word: 'ses', en: 'sound', label: 'Ses efektleri' },
+  { id: 'muzik', word: 'müzik', en: 'music', label: 'Müzik' },
+  { id: 'sarsinti', word: 'sarsıntı', en: 'shake', label: 'Ekran sarsıntısı' },
+  { id: 'ascii', word: 'karaktersiz', en: 'plain', label: 'Türkçe karaktersiz kelimeler' },
+  { id: 'rahat', word: 'rahat', en: 'relaxed', label: 'Rahat tempo (yavaş kelimeler)' },
+  { id: 'geri', word: 'geri', en: 'back', label: 'Ana menüye dön' },
 ];
-function menuWord(w) { return save.settings.ascii ? D.fold(w) : w; }
+const soz = it => Ortak.en ? it.en : it.word;     // menüler yazarak seçildiği için kelime de dile göre değişir
+const ayarlar = () => Ortak.en ? SETTINGS.filter(s => s.id !== 'ascii') : SETTINGS;
+function menuWord(it) { return save.settings.ascii ? D.fold(soz(it)) : soz(it); }
 function menuMatch(items, ch) {   // ortak "yazarak sec" mantigi; tamamlanan ogeyi doner
   const norm = s => D.fold(s);    // menude her iki yazim da gecerli
   const want = app.menuTyped + D.fold(D.trLower(ch));
-  const ok = items.filter(it => norm(it.word).startsWith(want));
+  const ok = items.filter(it => norm(soz(it)).startsWith(want));
   if (!ok.length) { app.menuTyped = ''; Audio.miss(); return null; }
   app.menuTyped = want;
   Audio.key(want.length, 0);
-  const full = ok.find(it => norm(it.word) === want);
+  const full = ok.find(it => norm(soz(it)) === want);
   if (full) { app.menuTyped = ''; return full; }
   if (ok.length === 1) app.menuSel = items.indexOf(ok[0]);
   return null;
@@ -360,10 +362,10 @@ function routeKey(e, ch) {
   }
   if (app.screen === 'ayar') {
     if (k === 'Escape') { app.screen = 'menu'; return; }
-    if (k === 'ArrowDown') { app.menuSel = (app.menuSel + 1) % SETTINGS.length; return; }
-    if (k === 'ArrowUp') { app.menuSel = (app.menuSel + SETTINGS.length - 1) % SETTINGS.length; return; }
-    if (k === 'Enter') { toggleSetting(SETTINGS[app.menuSel].id); return; }
-    if (ch && ch !== ' ') { const it = menuMatch(SETTINGS, ch); if (it) toggleSetting(it.id); }
+    if (k === 'ArrowDown') { app.menuSel = (app.menuSel + 1) % ayarlar().length; return; }
+    if (k === 'ArrowUp') { app.menuSel = (app.menuSel + ayarlar().length - 1) % ayarlar().length; return; }
+    if (k === 'Enter') { toggleSetting(ayarlar()[app.menuSel].id); return; }
+    if (ch && ch !== ' ') { const it = menuMatch(ayarlar(), ch); if (it) toggleSetting(it.id); }
     return;
   }
   if (app.screen === 'duello_ara') {
@@ -387,7 +389,7 @@ function gameKey(e, ch) {
   const g = app.game, k = e.key;
   if (k === 'Escape') { app.paused = !app.paused; app.menuTyped = ''; Audio.ui(); return; }
   if (app.paused) {
-    if (ch && ch !== ' ') { const it = menuMatch([{ id: 'menu', word: 'menü' }, { id: 'devam', word: 'devam' }], ch); if (it) { if (it.id === 'menu') app.screen = 'menu'; app.paused = false; } }
+    if (ch && ch !== ' ') { const it = menuMatch([{ id: 'menu', word: 'menü', en: 'menu' }, { id: 'devam', word: 'devam', en: 'resume' }], ch); if (it) { if (it.id === 'menu') app.screen = 'menu'; app.paused = false; } }
     return;
   }
   if (k === 'Backspace') { g.unlock(); return; }
@@ -591,11 +593,11 @@ function onEnd() {
   app.screen = 'son';
 }
 function endItems() {
-  if (app.screen === 'duello_son') return [{ id: 'tekrar', word: 'rövanş' }, { id: 'menu', word: 'menü' }];
-  const items = [{ id: 'tekrar', word: 'tekrar' }, { id: 'menu', word: 'menü' }];
-  if (app.mode === 'gunluk') items.push({ id: 'kopyala', word: 'kopyala' });
+  if (app.screen === 'duello_son') return [{ id: 'tekrar', word: 'rövanş', en: 'rematch' }, { id: 'menu', word: 'menü', en: 'menu' }];
+  const items = [{ id: 'tekrar', word: 'tekrar', en: 'again' }, { id: 'menu', word: 'menü', en: 'menu' }];
+  if (app.mode === 'gunluk') items.push({ id: 'kopyala', word: 'kopyala', en: 'copy' });
   const st = app.endInfo && app.endInfo.st;
-  if (app.mode === 'sefer' && st && !st.won && st.wave >= 3) items.push({ id: 'surdur', word: 'sürdür' });
+  if (app.mode === 'sefer' && st && !st.won && st.wave >= 3) items.push({ id: 'surdur', word: 'sürdür', en: 'continue' });
   return items;
 }
 function endAction(id) {
@@ -910,7 +912,7 @@ function drawHud() {
   ctx.font = font(16); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'left';
   ctx.fillText(`seri ${g.combo}  ·  en uzun ${g.bestCombo}`, 34, 72);
   if (g.link) {                    // zincir: sıradaki kelimenin baş harfi
-    const L = D.trUpper(g.link), rdy = g.targets.some(t => t !== g.boss && t.shield === null && D.fold(t.text[0]) === g.link);
+    const L = g.en ? g.link.toUpperCase() : D.trUpper(g.link), rdy = g.targets.some(t => t !== g.boss && t.shield === null && D.fold(t.text[0]) === g.link);
     ctx.font = font(16); ctx.fillStyle = rdy ? PAL.turkuaz : PAL.soluk; ctx.fillText(`zincir ×${g.chain}  ·  sıradaki harf ${L}`, 34, 98);
   }
   // dalga ve canlar
@@ -968,7 +970,7 @@ function drawBreak() {
   const cw = 330, gap = 36, x0 = W / 2 - (cw * 3 + gap * 2) / 2;
   g.choices.forEach((c, i) => {
     const x = x0 + i * (cw + gap), y = 264;
-    const word = g.norm(c.word);
+    const word = g.soz(c);
     const active = g.choiceTyped && word.startsWith(g.choiceTyped);
     card(x, y, cw, 250, { stroke: active ? PAL.pembe : PAL.murekkep, line: active ? 3 : 2 });
     risoText(c.name, x + cw / 2, y + 50, 32, PAL.murekkep, { font: `900 32px ${TITLE_FONT}` });
@@ -993,7 +995,7 @@ function drawBreak() {
 }
 
 function wrapText(text, x, y, maxW, lh) {
-  const words = text.split(' ');
+  const words = Ortak.T(text).split(' ');
   let line = '', yy = y;
   for (const w of words) {
     const test = line ? line + ' ' + w : w;
@@ -1074,9 +1076,9 @@ function drawTitle(y, size) {
 function menuList(items, x0, y0, labelFn, descFn, step, hh) {
   items.forEach((it, i) => {
     const y = y0 + i * (step || 66);
-    const word = menuWord(it.word);
+    const word = menuWord(it);
     const sel = i === app.menuSel;
-    const typedOk = app.menuTyped && D.fold(it.word).startsWith(app.menuTyped);
+    const typedOk = app.menuTyped && D.fold(soz(it)).startsWith(app.menuTyped);
     const w = scale < 0.7 ? 700 : 520, h = hh || 54, x = x0 - w / 2;   // küçük ekranda büyüyen açıklama sığsın
     card(x, y, w, h, { stroke: sel || typedOk ? PAL.pembe : PAL.murekkep, line: sel || typedOk ? 3 : 2, shade: sel ? DOT_PINK : DOT_BLUE });
     ctx.font = font(28); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -1104,12 +1106,12 @@ function drawMenu() {
   }, 57, 49);
   ctx.font = font(16, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
   ctx.fillText('Seçmek için kelimeyi yaz, oklarla gezin ya da tıkla.', W / 2, 610);
-  ctx.fillText(save.settings.ascii ? 'Türkçe karaktersiz kelimeler açık' : 'Türkçe Q klavye: ç ğ ı ö ş ü ve İ/ı ayrımı geçerli', W / 2, 636);
+  ctx.fillText(Ortak.en ? 'English words, any keyboard' : save.settings.ascii ? 'Türkçe karaktersiz kelimeler açık' : 'Türkçe Q klavye: ç ğ ı ö ş ü ve İ/ı ayrımı geçerli', W / 2, 636);
 }
 
 function drawSettings() {
   risoText('Ayarlar', W / 2, 120, 56, PAL.murekkep, { font: `900 56px ${TITLE_FONT}`, shadow: PAL.pembe, off: 3 });
-  menuList(SETTINGS, W / 2, 200, it => toggleSetting(it.id), it => it.id === 'geri' ? it.label : `${it.label}: ${save.settings[it.id] ? 'açık' : 'kapalı'}`);
+  menuList(ayarlar(), W / 2, 200, it => toggleSetting(it.id), it => it.id === 'geri' ? it.label : `${it.label}: ${save.settings[it.id] ? 'açık' : 'kapalı'}`);
   ctx.font = font(16, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
   ctx.fillText('Değiştirmek için kelimeyi yaz ya da tıkla. Esc: geri', W / 2, 622);
 }
@@ -1172,9 +1174,9 @@ function endButtons(y) {
   const bw = 210, gap = 24, x0 = W / 2 - (bw * items.length + gap * (items.length - 1)) / 2;
   items.forEach((it, i) => {
     const x = x0 + i * (bw + gap);
-    const typedOk = app.menuTyped && D.fold(it.word).startsWith(app.menuTyped);
+    const typedOk = app.menuTyped && D.fold(soz(it)).startsWith(app.menuTyped);
     card(x, y, bw, 56, { stroke: typedOk ? PAL.pembe : PAL.murekkep, line: typedOk ? 3 : 2, shade: i === 0 ? DOT_PINK : DOT_BLUE });
-    const word = menuWord(it.word);
+    const word = menuWord(it);
     ctx.font = font(26); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     let cx = x + bw / 2 - ctx.measureText(word).width / 2;
     for (let k = 0; k < word.length; k++) {
@@ -1301,7 +1303,7 @@ function makeDemo(wpm, acc) {
     update(dt) {
       const g = app.game;
       if (!g) return;
-      if (g.state === 'break') { if (params.get('secme') === '0') return; t -= dt; if (t <= 0) { const c = g.choices[0]; for (const ch of g.norm(c.word)) g.key(ch); handleEvents(); t = 0.8; } return; }
+      if (g.state === 'break') { if (params.get('secme') === '0') return; t -= dt; if (t <= 0) { const c = g.choices[0]; for (const ch of g.soz(c)) g.key(ch); handleEvents(); t = 0.8; } return; }
       if (g.state !== 'wave') return;
       t -= dt;
       while (t <= 0) {
@@ -1333,6 +1335,10 @@ if (params.has('ileri')) {         // ?ileri=12 -> acilista 12 sn ileri sar (ekr
   const n = Math.round(Number(params.get('ileri')) * 60);
   for (let i = 0; i < n; i++) update(1 / 60);
 }
+// dil, ses seviyesi, paylaşma
+Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', menude: () => app.screen === 'menu' || app.screen === 'ayar',
+  paylas: () => app.screen === 'son' && app.endInfo ? shareString() : '' });
+Ortak.degisti = () => { app.menuTyped = ''; app.menuSel = 0; };
 requestAnimationFrame(frame);
 focusInput();
 window.addEventListener('focus', focusInput);

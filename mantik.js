@@ -54,6 +54,57 @@ yorgan yosun yörük yumak yufka yuva yüzük zambak zarf zeybek zıpkın zincir
 uğurböceği karıncalar tırtıl solucan örümcek yusufçuk ateşböceği gelincikler sarmaşık
 `;
 
+// İngilizce kelime listesi (arayüz İngilizceyken).
+const WORD_TEXT_EN = `
+ant arm art axe bag bat bay bed bee box bus cat cow cup day dog ear egg elf eye fan fig fir fog fox gem hat hen
+hill hive hook horn ice ink ivy jam jar jaw jet joy key kite lamp leaf lens lime lion lute map mint moon moss moth
+nest net note nut oak oar oat oven owl pan peak pear pen pie pine pond pot rain ring road rock roof rope rose rug
+sail salt sand seed ship shoe silk sky snow soap sock soup star stew sun swan tap tea tent tide toad tray tree tub
+vase vine wave well wind wolf wood wool yak yarn zoo jump run sing walk read write draw dig cook help hide ride
+apple arrow bacon badge baker beach beard berry bison blade blanket bottle branch bread brick bridge broom brush
+bucket butter button cabin cactus camel camera candle canoe carpet carrot castle cedar cello chain chair chalk
+cheese cherry circle citrus clock cloud clover cocoa coffee copper coral cotton cradle crane cream crown dance
+desert dinner donkey dragon drawer drum eagle earth easel elbow ember engine fabric falcon farmer feather fence
+ferry field finger flame flour flower flute forest fossil fridge frost fruit garden garlic ginger glass globe
+glove grape grass guitar hammer harbor helmet heron honey horse house igloo indigo island jacket jaguar jelly
+jewel jungle kettle kitten knight ladder lagoon lantern lemon letter lily lizard lobster locket maple marble
+market meadow melon mirror mitten monkey mosaic mountain muffin museum napkin needle nephew ocean olive onion
+orange orbit orchid otter oyster paddle palace panda paper parrot pebble pencil pepper piano pickle pigeon pillow
+pirate planet plate pocket potato puzzle quartz queen quilt rabbit radio raven ribbon river robin rocket saddle
+salad salmon school season shadow sheep shell shovel silver sister spider spoon spring squid stone storm summer
+sunset sweater table teapot temple ticket tiger timber tomato towel tower train tulip tunnel turtle umbrella
+urchin valley velvet violet violin walnut walrus water whale wheel whistle window winter wizard yellow yogurt
+zebra zigzag alley anchor autumn bubble canyon comet dolphin emerald garage hazel iron juice koala laundry
+airport acrobat almond avocado backpack balcony balloon bakery bicycle biscuit blossom cabbage calendar captain
+caravan chimney chicken compass concert cricket curtain cushion daisy diamond doorbell driftwood dumpling evening
+elephant envelope eyebrow festival firefly fireplace fishing flamingo football fountain gallery gardener giraffe
+goldfish hallway hammock harvest haystack hedgehog holiday icicle insect journey kangaroo keyboard kitchen
+ladybug landmark laughter leopard library lightning magazine magician mailbox mandarin meadowlark medicine
+midnight morning mushroom necklace neighbor notebook nightfall octopus orchard origami ostrich outdoors package
+painter pancake peacock pelican penguin pinecone platform popcorn postcard pumpkin pyramid quarter railway
+rainbow raincoat raspberry reindeer rooster sailboat sandwich satellite seahorse shepherd sidewalk snowball
+snowflake sparrow spinach squirrel starfish station suitcase sunlight sunshine swallow teacher telephone theater
+thunder tractor treasure triangle trumpet twilight unicorn vacation village vinegar volcano waffle waterfall
+weather windmill woodland workshop yesterday zeppelin
+adventure astronaut alphabet blackberry blacksmith blueberry breakfast butterfly carpenter caterpillar celebration
+chameleon champion chandelier chocolate cinnamon classroom clockwork conductor constellation crocodile dandelion
+detective dragonfly drawbridge earthquake electrician evergreen explorer fisherman gingerbread grandmother
+grasshopper greenhouse hairdresser handwriting helicopter honeycomb hurricane imagination incredible instrument
+invention jellyfish lighthouse locomotive marmalade marshmallow masterpiece metropolis microscope moonlight
+musician nightingale observatory orchestra passenger peppermint photograph pineapple planetarium playground
+porcupine questionnaire refrigerator restaurant riverbank sandcastle saxophone schoolyard scientist snowstorm
+storyteller strawberry submarine sunflower television thunderstorm tournament typewriter underground understand
+vegetable watchmaker watermelon wheelbarrow wilderness woodpecker wonderful xylophone
+`;
+const SENTENCES_EN = [
+  'practice makes perfect', 'better late than never', 'look before you leap', 'haste makes waste',
+  'every cloud has a silver lining', 'the early bird catches the worm', 'actions speak louder than words',
+  'a stitch in time saves nine', 'slow and steady wins the race', 'many hands make light work',
+  'no smoke without fire', 'still waters run deep', 'all that glitters is not gold', 'a rolling stone gathers no moss',
+  'strike while the iron is hot', 'where there is a will there is a way',
+];
+const SHORT_EN = SENTENCES_EN.filter(s => s.length <= 26);
+
 // Patron cumleleri: halk atasozleri (anonim, herkesin malı).
 const SENTENCES = [
   'damlaya damlaya göl olur', 'sakla samanı gelir zamanı', 'ağaç yaşken eğilir',
@@ -73,19 +124,20 @@ function fold(s) { return String(s).replace(/[çğıöşü]/g, c => TR_MAP[c]); 
 function endLetter(s) { return fold(s[s.length - 1]); }
 function hasTr(s) { return /[çğıöşü]/.test(s); }
 
-function uniqueWords() {
+function uniqueWords(text) {
   const seen = new Set(), out = [];
-  for (const w of WORD_TEXT.split(/\s+/)) {
+  for (const w of text.split(/\s+/)) {
     if (w && !seen.has(w)) { seen.add(w); out.push(w); }
   }
   return out;
 }
-const WORDS = uniqueWords();
-const BUCKETS = { k: [], o: [], u: [], c: [] };
-for (const w of WORDS) {
-  const n = w.length;
-  BUCKETS[n <= 4 ? 'k' : n <= 6 ? 'o' : n <= 8 ? 'u' : 'c'].push(w);
+const WORDS = uniqueWords(WORD_TEXT), WORDS_EN = uniqueWords(WORD_TEXT_EN);
+function kovala(words) {
+  const b = { k: [], o: [], u: [], c: [] };
+  for (const w of words) { const n = w.length; b[n <= 4 ? 'k' : n <= 6 ? 'o' : n <= 8 ? 'u' : 'c'].push(w); }
+  return b;
 }
+const BUCKETS = kovala(WORDS), BUCKETS_EN = kovala(WORDS_EN);
 
 function rng(seed) {                       // mulberry32: kucuk, hizli, tohumlu
   let a = seed >>> 0;
@@ -144,12 +196,12 @@ function waveCount(mode) { return mode === 'sonsuz' ? Infinity : mode === 'duell
 
 // ------------------------------------------------------------------ yukseltmeler (dalga arasi secim)
 const UPGRADES = [
-  { id: 'sakin',  word: 'sakin',  name: 'Sakin',  desc: 'Kelimeler %12 yavaş gelir.', max: 3 },
-  { id: 'nefes',  word: 'nefes',  name: 'Nefes',  desc: 'Bir can kazan (en çok 5).' },
-  { id: 'dalga',  word: 'dalga',  name: 'Dalga',  desc: 'Patlama, yakındaki kelimeleri geri iter.', max: 2 },
-  { id: 'kalkan', word: 'kalkan', name: 'Kalkan', desc: 'Her dalgada ilk yanlış tuş seriyi bozmaz.', max: 2 },
-  { id: 'roket',  word: 'roket',  name: 'Roket',  desc: 'Enter: en yakın üç kelimeyi patlat (1 hak).' },
-  { id: 'ritim',  word: 'ritim',  name: 'Ritim',  desc: 'Seri çarpanı daha çabuk büyür.', max: 1 },
+  { id: 'sakin',  word: 'sakin', en: 'calm',  name: 'Sakin',  desc: 'Kelimeler %12 yavaş gelir.', max: 3 },
+  { id: 'nefes',  word: 'nefes', en: 'breath',  name: 'Nefes',  desc: 'Bir can kazan (en çok 5).' },
+  { id: 'dalga',  word: 'dalga', en: 'wave',  name: 'Dalga',  desc: 'Patlama, yakındaki kelimeleri geri iter.', max: 2 },
+  { id: 'kalkan', word: 'kalkan', en: 'shield', name: 'Kalkan', desc: 'Her dalgada ilk yanlış tuş seriyi bozmaz.', max: 2 },
+  { id: 'roket',  word: 'roket', en: 'rocket',  name: 'Roket',  desc: 'Enter: en yakın üç kelimeyi patlat (1 hak).' },
+  { id: 'ritim',  word: 'ritim', en: 'rhythm',  name: 'Ritim',  desc: 'Seri çarpanı daha çabuk büyür.', max: 1 },
 ];
 
 // ------------------------------------------------------------------ hedef
@@ -179,7 +231,9 @@ class Game {
     opts = opts || {};
     this.mode = opts.mode || 'sefer';
     this.seed = (opts.seed === undefined ? 12345 : opts.seed) >>> 0;
-    this.ascii = !!opts.ascii;
+    this.en = opts.dil === 'en';
+    this.ascii = !!opts.ascii || this.en;   // İngilizcede I/ı ayrımı olmaz
+    this.kova = this.en ? BUCKETS_EN : BUCKETS;
     this.relaxed = !!opts.relaxed;   // rahat tempo: yeni baslayanlar icin
     this.r = rng(this.seed);
     this.wave = 0;
@@ -217,6 +271,7 @@ class Game {
 
   // --- metin yardimcilari
   norm(s) { return this.ascii ? fold(s) : s; }
+  soz(u) { return this.norm(this.en ? u.en : u.word); }   // güçlendirmenin yazılacak kelimesi
   speedMul() { return Math.pow(0.88, this.upgrades.sakin || 0) * (this.relaxed ? RELAX_SPEED : 1); }
   mult() { return 1 + Math.min(4, Math.floor(this.combo / (this.upgrades.ritim ? 10 : 15))); }
 
@@ -228,11 +283,11 @@ class Game {
   pickWord(len, want) {
     const keys = len.split('');
     if (want) {
-      const list = keys.flatMap(k => BUCKETS[k]).filter(w => fold(w[0]) === want && !this.used.has(this.norm(w)));
+      const list = keys.flatMap(k => this.kova[k]).filter(w => fold(w[0]) === want && !this.used.has(this.norm(w)));
       if (list.length) { const t = this.norm(this.r.pick(list)); this.used.add(t); return t; }
     }
     for (let tries = 0; tries < 30; tries++) {
-      const w = this.r.pick(BUCKETS[this.r.pick(keys)]);
+      const w = this.r.pick(this.kova[this.r.pick(keys)]);
       if (w.includes(' ')) continue;
       const t = this.norm(w);
       if (this.used.has(t) && tries < 25) continue;
@@ -242,7 +297,7 @@ class Game {
       if (this.used.size > 120) this.used.clear();
       return t;
     }
-    return this.norm(this.r.pick(BUCKETS.k));
+    return this.norm(this.r.pick(this.kova.k));
   }
 
   pickKind(kinds) {
@@ -273,7 +328,7 @@ class Game {
   }
 
   spawnBoss() {
-    const list = this.spec.short ? SHORT_SENTENCES : SENTENCES;
+    const list = this.spec.short ? (this.en ? SHORT_EN : SHORT_SENTENCES) : this.en ? SENTENCES_EN : SENTENCES;
     const text = this.norm(this.r.pick(list));
     const b = new Target(text, 'patron', W / 2, 96, 7 * this.speedMul());
     this.boss = b;
@@ -527,11 +582,11 @@ class Game {
   // dalga arasi: yukseltmenin kelimesini yazarak sec
   typeChoice(ch) {
     const want = this.choiceTyped + ch;
-    const ok = this.choices.filter(c => this.norm(c.word).startsWith(want));
+    const ok = this.choices.filter(c => this.soz(c).startsWith(want));
     if (!ok.length) { this.choiceTyped = ''; this.events.push({ t: 'miss', id: 0, ch }); return false; }
     this.choiceTyped = want;
     this.events.push({ t: 'choicehit' });
-    const full = ok.find(c => this.norm(c.word) === want);
+    const full = ok.find(c => this.soz(c) === want);
     if (full) this.choose(full.id);
     return true;
   }
@@ -572,7 +627,7 @@ function shareText(modeName, dateStr, st) {
     ` · ${st.score.toLocaleString('tr-TR')} puan\n${st.wpm} k/dk · %${st.acc} isabet · en uzun seri ${st.bestCombo} · zincir ${st.bestChain || 0}${bar}`;
 }
 
-const API = { W, H, PLAYER, HURT_DIST, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
+const API = { W, H, PLAYER, HURT_DIST, WORDS_EN, BUCKETS_EN, SENTENCES_EN, SHORT_EN, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
   trLower, trUpper, fold, endLetter, hasTr, rng, dailySeed, waveSpec, waveCount, Target, Game, shareText, keySide };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.DIZGI = API;

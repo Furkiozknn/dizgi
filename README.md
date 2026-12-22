@@ -1,5 +1,7 @@
 # Dizgi
 
+*English:* free browser game, [play it here](https://furkiozknn.github.io/dizgi/). The menu has a Türkçe/English button.
+
 Türkçe yazarak ateş etme oyunu. Kelimeler sayfaya doğru gelir; ilk harfi yazınca kelimeye kilitlenirsin, her harf bir
 vuruştur, kelime bitince harfleri iki yana saçılarak patlar.
 
@@ -63,6 +65,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.6.0`: İngilizce arayüz (menüdeki düğme, kelimeler ve atasözleri de İngilizce), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.5.0`: telefonda klavyeyle yazarak oynama; Bırak, Roket ve Duraklat düğmeleri; oyun alanı açık klavyeye göre küçülür.
 - `v0.4.0`: kelime zinciri ve yıldırım, yaklaşık 300 yeni kelime, yeni müzik.
 - `v0.3.1`: küçük pencere düzeni (960x540 ve 640x360): küçük yazılar büyüyor, menü kartları genişliyor.
