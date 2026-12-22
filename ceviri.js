@@ -140,4 +140,12 @@ window.CEVIRI = [
   ["{}: kapalı", "{}: off"],
   ["Esc: duraklat", "Esc: pause"],
   ["Esc: menü", "Esc: menu"],
+  ["yazılar büyür", "bigger text"],
+  ["dokun: böyle oyna", "tap: play like this"],
+];
+// Parmakla oynanırken: [Türkçe metin, dokunmatikte Türkçesi, dokunmatikte İngilizcesi].
+window.DOKUNMA = [
+  ["Seçmek için kelimeyi yaz, oklarla gezin ya da tıkla.", "Seçmek için dokun.", "Tap to choose."],
+  ["Değiştirmek için kelimeyi yaz ya da tıkla. Esc: geri", "Değiştirmek için dokun.", "Tap to change."],
+  ["Kelimeyi yaz ya da tıkla", "Dokun", "Tap"],
 ];

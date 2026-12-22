@@ -421,6 +421,14 @@ function dokGuncelle() {
   if (acik) { dokEl.style.top = Math.max(0, Math.min(alt + 8, window.innerHeight - 50)) + 'px'; }
 }
 
+// dik tutulan telefonda yazılar çok küçük kalır: bir kez uyar, dokununca kapanır
+const yan = document.createElement('div'); yan.id = 'yan'; yan.innerHTML = '<div>Telefonu yan çevir<small>yazılar büyür · dokun: böyle oyna</small></div>';
+document.body.appendChild(yan);
+let yanSor = true;
+function yanGuncelle() { yan.style.display = yanSor && Ortak.dok && window.innerHeight > window.innerWidth ? 'flex' : 'none'; }
+yan.addEventListener('click', () => { yanSor = false; yanGuncelle(); });
+window.addEventListener('resize', yanGuncelle); yanGuncelle();
+
 // fare: menude tiklama
 cv.addEventListener('pointerdown', e => {
   Audio.init();

@@ -65,6 +65,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.6.2`: telefonda dik tutunca yan çevirme uyarısı; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
 - `v0.6.1`: itch.io tam ekran düğmesi sağ alttaki ses ve paylaş düğmelerini örtmüyor.
 - `v0.6.0`: İngilizce arayüz (menüdeki düğme, kelimeler ve atasözleri de İngilizce), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.5.0`: telefonda klavyeyle yazarak oynama; Bırak, Roket ve Duraklat düğmeleri; oyun alanı açık klavyeye göre küçülür.
