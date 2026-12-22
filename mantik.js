@@ -35,6 +35,22 @@ sütlaç güllaç kadayıf aşure gezegen takımyıldızı meteor çiftlik saman
 gökdelen otoyol kavşak trafik kaptan dümenci adacık kumsal pazartesi cumartesi
 çarşamba perşembe sinema tiyatro konservatuvar orkestra davulcu bağlama kemençe zurnacı
 çaydanlık semaver tencere tereyağı reçelli simitçi bisikletçi kırlangıç bülbül leylekler
+abajur acele adres adım ağıl ahır alfabe altın amca anne asma avcı avlu ayran azim badem bağ baharat bakır balkon balta
+banyo baraj baston battaniye bavul belge beşik bıyık bilet bilye boncuk bora bostan boynuz bozkır buğday buhar burun
+büyüteç cezve ciğer cirit civciv coğrafya çakıl çalı çamur çark çayır çekirge çember çığ çınar çilek çivi çoban çömlek
+damat damla dantel davet dede defne demet demir demlik dikiş direk doğa dolmuş dolunay dümen dürüm düşünce düzen
+ebru eldiven elek emek engin erişte etek evren eyer ezgi fasıl fındık fıçı file firkete fide fren gaga galeta gardırop
+gemici gerdan geyik gömlek görev gurbet gümüş güreş güvercin halat halka hamak hamur hamsi hasır haşhaş helva horoz hurma
+ıhlamur ızgara ibrik iğde iğne ikiz imece imza ipek iplik iskele iskemle izci jeton kabak kabuk kahve kaldırım kalay
+kamış kamyon kanat kandil kanepe karpit kartal kayısı kaymak kaynak kazan kemer kervan kıyı kıvılcım kilim kiremit
+koltuk komşu koridor kova koyun köşe kumaş kurbağa kuşak kuzey lahana lapa lastik lavanta lehim levrek liman lodos
+makara mandal manzara martı mavna mayıs melodi merkez mermer meyve mızrak misket motor mutfak nakış nane nar nefes nisan
+nöbet ocak ocakbaşı oklava olta omuz orak oluk otağ oya öğün öğüt ödül ökçe ömür örgü örtü özlem pancar pano papağan
+parmak pasta patika pekmez pelerin pervane pide pirinç poyraz püskül raf rehber reçete renk roman saksı salça salep
+salkım saman sandık sarnıç saz serçe sevgi sır sırma sini soğan söğüt sürahi süpürge şafak şalgam şehriye şelale şerbet
+şerit şölen tablo tahin tarak tarhana tekne tencere tespih teyze tohum tokmak toprak torba tuğla tulum turna turşu tütsü
+uğur ulak ufuk usta uyku ütü ülke üzengi vadi vagon vişne volkan yakamoz yamaç yanardağ yarış yayla yelek yemiş yengeç
+yorgan yosun yörük yumak yufka yuva yüzük zambak zarf zeybek zıpkın zincir zümrüt
 uğurböceği karıncalar tırtıl solucan örümcek yusufçuk ateşböceği gelincikler sarmaşık
 `;
 
@@ -54,6 +70,7 @@ const TR_MAP = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u
 function trLower(s) { return String(s).toLocaleLowerCase('tr-TR'); }
 function trUpper(s) { return String(s).toLocaleUpperCase('tr-TR'); }
 function fold(s) { return String(s).replace(/[çğıöşü]/g, c => TR_MAP[c]); }
+function endLetter(s) { return fold(s[s.length - 1]); }
 function hasTr(s) { return /[çğıöşü]/.test(s); }
 
 function uniqueWords() {
@@ -194,6 +211,8 @@ class Game {
     this.foldMiss = 0;
     this.spec = null;
     this.used = new Set();
+    this.link = null;          // kelime zinciri: son biten kelimenin son harfi (ğ → g)
+    this.chain = 0; this.bestChain = 0; this.linkPos = null;
   }
 
   // --- metin yardimcilari
@@ -201,8 +220,17 @@ class Game {
   speedMul() { return Math.pow(0.88, this.upgrades.sakin || 0) * (this.relaxed ? RELAX_SPEED : 1); }
   mult() { return 1 + Math.min(4, Math.floor(this.combo / (this.upgrades.ritim ? 10 : 15))); }
 
-  pickWord(len) {
+  // zincir kurulabilsin diye yeni kelimelerin bir kısmı ekrandaki bir kelimenin son harfiyle başlar
+  linkLetter() {
+    const l = this.targets.filter(t => t !== this.boss).map(t => endLetter(t.text)); if (this.link) l.push(this.link, this.link);
+    return l.length ? this.r.pick(l) : null;
+  }
+  pickWord(len, want) {
     const keys = len.split('');
+    if (want) {
+      const list = keys.flatMap(k => BUCKETS[k]).filter(w => fold(w[0]) === want && !this.used.has(this.norm(w)));
+      if (list.length) { const t = this.norm(this.r.pick(list)); this.used.add(t); return t; }
+    }
     for (let tries = 0; tries < 30; tries++) {
       const w = this.r.pick(BUCKETS[this.r.pick(keys)]);
       if (w.includes(' ')) continue;
@@ -257,7 +285,7 @@ class Game {
     const s = this.spec;
     let len = s.len;
     if (kind === 'hizli') len = 'k';
-    const text = this.pickWord(len);
+    const text = this.pickWord(len, this.r() < 0.5 ? this.linkLetter() : null);
     const x = 220 + this.r() * (W - 440);   // ust koselerdeki puan/dalga yazisina binmesin
     const lenF = Math.max(0.62, Math.min(1.12, 1.25 - 0.055 * text.length));
     let sp = s.speed * lenF * this.speedMul() * this.r.range(0.92, 1.08);
@@ -332,7 +360,7 @@ class Game {
     this.remove(t);
     if (t === this.boss) { this.boss = null; this.targets.slice().forEach(x => this.remove(x)); this.lives = 0; }
     else this.lives -= 1;
-    this.combo = 0;
+    this.combo = 0; this.link = null; this.chain = 0;
     this.events.push({ t: 'hurt', x: t.x, y: t.y, id: t.id });
     if (this.lives <= 0) { this.lives = 0; this.finish('over'); }
   }
@@ -439,6 +467,7 @@ class Game {
     this.lock = null;
     this.remove(t);
     this.events.push({ t: 'kill', id: t.id, x: t.x, y: t.y, text: t.display, kind: t.kind, from: { x: PLAYER.x, y: PLAYER.y } });
+    if (t !== this.boss) this.chainUp(t);
     if (t === this.boss) {
       this.boss = null;
       this.score += 1500;
@@ -454,6 +483,24 @@ class Game {
         if (d < 170) { x.y -= 40 * this.upgrades.dalga; x.x += Math.sign(x.x - t.x) * 20; }
       }
     }
+  }
+
+  // kelime zinciri: biten kelimenin son harfiyle başlayan kelimeyi yazarsan zincir uzar; her üçüncü halka yıldırım çaktırır
+  chainUp(t) {
+    const linked = this.link !== null && fold(t.text[0]) === this.link, from = this.linkPos;
+    this.chain = linked ? this.chain + 1 : 1;
+    this.bestChain = Math.max(this.bestChain, this.chain);
+    this.link = endLetter(t.text); this.linkPos = { x: t.x, y: t.y };
+    if (!linked) return;
+    const bonus = 50 * (this.chain - 1);
+    this.score += bonus;
+    this.events.push({ t: 'link', n: this.chain, bonus, x: t.x, y: t.y, from });
+    if (this.chain % 3) return;
+    const z = this.targets.filter(x => x.kind !== 'patron').sort((a, b) => b.y - a.y)[0];
+    if (!z) return;
+    this.remove(z); this.words += 1; this.score += z.text.length * 20;
+    this.events.push({ t: 'bolt', x: z.x, y: z.y, from: { x: t.x, y: t.y } });
+    this.events.push({ t: 'kill', id: z.id, x: z.x, y: z.y, text: z.display, kind: z.kind, chain: true, from: { x: t.x, y: t.y } });
   }
 
   rocket() {
@@ -499,6 +546,7 @@ class Game {
       wpm: Math.round(this.correct / 5 / min),
       acc: total ? Math.round(100 * this.correct / total) : 100,
       bestCombo: this.bestCombo,
+      bestChain: this.bestChain,
       words: this.words,
       minutes: this.activeTime / 60,
       won: this.state === 'won',
@@ -521,11 +569,11 @@ function keySide(code, ch) {
 function shareText(modeName, dateStr, st) {
   const bar = st.maxWave === Infinity ? '' : '\n' + '■'.repeat(Math.min(st.wave, st.maxWave)) + '□'.repeat(Math.max(0, st.maxWave - st.wave));
   return `Dizgi · ${modeName} ${dateStr}\n${st.won ? 'Tamamlandı' : 'Dalga ' + st.wave}` +
-    ` · ${st.score.toLocaleString('tr-TR')} puan\n${st.wpm} k/dk · %${st.acc} isabet · en uzun seri ${st.bestCombo}${bar}`;
+    ` · ${st.score.toLocaleString('tr-TR')} puan\n${st.wpm} k/dk · %${st.acc} isabet · en uzun seri ${st.bestCombo} · zincir ${st.bestChain || 0}${bar}`;
 }
 
 const API = { W, H, PLAYER, HURT_DIST, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
-  trLower, trUpper, fold, hasTr, rng, dailySeed, waveSpec, waveCount, Target, Game, shareText, keySide };
+  trLower, trUpper, fold, endLetter, hasTr, rng, dailySeed, waveSpec, waveCount, Target, Game, shareText, keySide };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.DIZGI = API;
 })(typeof window !== 'undefined' ? window : globalThis);

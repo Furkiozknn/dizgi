@@ -1,6 +1,6 @@
 # Dizgi — durum
 
-- **Sürüm:** 0.3 (2026-12-18): eşli mod (iki kişi tek klavye). 0.2: değerlendirme düzeltmeleri (sürdür, birikme sınırları, kontrast).
+- **Sürüm:** 0.4 (2026-12-22): kelime zinciri (`link`, `chain`, `chainUp`; ğ yerine g sayılır), havuz 690, müzik `muzik/matbaa.ogg` (CC0; açılamazsa eski üretilen döngü). 0.3 (2026-12-18): eşli mod (iki kişi tek klavye). 0.2: değerlendirme düzeltmeleri (sürdür, birikme sınırları, kontrast).
 - **Ne:** Türkçe yazma nişancısı. Kelimeler gelir, ilk harf kilitler, kelime bitince harfler iki yana saçılarak patlar.
 - **Teknoloji:** düz HTML5 Canvas + JavaScript. Kurulum ve bağımlılık yok.
   - `index.html` → `mantik.js` (saf oyun mantığı, node'da da çalışır) + `oyun.js` (görünüm, ses, girdi).
@@ -13,7 +13,7 @@
   - düello: iki kişi sırayla, aynı tohum, yan yana sonuç.
   - eşli: iki kişi tek klavyede, sol yarı (Q–T, A–G, Z–B) 1. oyuncu, sağ yarı 2. oyuncu. Her kelimeyi birlikte yazarlar; can ve seri ortak, sıradaki harfin altı sahibinin renginde. Katkı fiziksel tuş konumuyla sayılır; harf rengi ipucu Türkçe Q düzenine göredir (F klavyede ipucu yanıltabilir). Ekran görüntüsü headless Chrome ile alındı (yayin-gorsel/ekran-5.png); gerçek klavyeyle iki kişi denenmedi (Chrome uzantısı bağlı değildi). Rahat tempoda başlar.
 - **Ayarlar:** ses, müzik, sarsıntı, Türkçe karaktersiz kelimeler, rahat tempo. localStorage `dizgi_v1` anahtarında saklanır.
-- **Testler:** `node tests/test.js` → 83 geçti, 0 kaldı.
+- **Testler:** `node tests/test.js` → 90 geçti, 0 kaldı.
 - **Profiller:**
   - `node tools/profiller.js 8 sefer` (ya da `sonsuz`, `duello`).
   - Harcama senaryosu: `node tools/profiller.js 8 sefer harcama`.
@@ -39,7 +39,7 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 ## Bekleyen
 
 - Acemi için "çok rahat" kademesi.
-- Kelime havuzunu büyütmek (şimdi 396).
+- Müziği kulakla denemek.
 - Kısa çerçeve hikâyesi.
 - Intel UHD'de, fiziksel klavyelerde ve mobilde deneme.
 

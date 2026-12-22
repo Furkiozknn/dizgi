@@ -211,5 +211,23 @@ test('esli_klavye_yarilari', () => {
   ok(g.maxWave === 10 && g.spec && g.spec.count === D.SEFER[0].count, 'esli 10 dalga');
 });
 
+test('kelime_zinciri', () => {
+  const g = new D.Game({ seed: 3 }); g.start(); g.queue = ['normal'];
+  const ekle = (s, y) => { const t = new D.Target(s, 'normal', 400, y, 1); g.targets.push(t); return t; };
+  const yaz = s => { for (const c of s) g.key(c); };
+  ekle('kitap', 300); ekle('pencere', 200); ekle('elma', 250); ekle('masa', 100); ekle('zil', 400);
+  yaz('kitap'); ok(g.chain === 1 && g.link === 'p', 'ilk halka');
+  yaz('pencere'); ok(g.chain === 2 && g.link === 'e', 'ikinci halka');
+  yaz('elma'); ok(g.chain === 3, 'ucuncu halka');
+  ok(!g.targets.some(t => t.text === 'zil') && g.targets.length === 1, 'yildirim en yakini patlatir');
+  yaz('masa'); ok(g.chain === 1 && g.bestChain === 3, 'uymayan kelime zinciri bastan baslatir');
+  g.link = D.endLetter('dağ'); ok(g.link === 'g', 'yumusak g zinciri g ile surer');
+});
+test('zincir_kurulabilir_kelimeler_gelir', () => {
+  let bag = 0, n = 0;
+  for (let s = 1; s < 30; s++) { const g = new D.Game({ seed: s }); g.start(2); for (let i = 0; i < 8; i++) { const uc = g.targets.map(t => D.endLetter(t.text)); const t = g.spawn('normal'); if (i) { n++; if (uc.includes(D.fold(t.text[0]))) bag++; } } }
+  ok(bag / n > 0.45, 'uyan kelime orani ' + (bag / n).toFixed(2));
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);

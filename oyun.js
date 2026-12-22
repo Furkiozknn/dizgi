@@ -104,7 +104,7 @@ let stainFade = 0;
 
 // ------------------------------------------------------------------ ses (WebAudio, tamami uretilir)
 const Audio = (() => {
-  let ac = null, master, sfx, mus, noiseBuf;
+  let ac = null, master, sfx, mus, noiseBuf, trk = null, trkG = null;
   let nextBeat = 0, beat = 0, playing = false;
   const BASS = [0, 0, 3, 5, 7, 5, 3, -2];
   function init() {
@@ -121,6 +121,11 @@ const Audio = (() => {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     apply();
+    // müzik: Abstraction (CC0), bkz. muzik/KAYNAK.txt; dosya açılamazsa eski üretilen döngü çalar
+    fetch('muzik/matbaa.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => {
+      trkG = ac.createGain(); trkG.gain.value = 0.7; trkG.connect(mus);
+      trk = ac.createBufferSource(); trk.buffer = b; trk.loop = true; trk.connect(trkG); trk.start(); window.__muzik = b.duration;
+    }).catch(() => { });
   }
   function apply() {
     if (!ac) return;
@@ -199,9 +204,12 @@ const Audio = (() => {
       const f = noise(t, 0.7, 5000, 0.5, 0.6, 'lowpass'); f.frequency.exponentialRampToValueAtTime(200, t + 0.7);
       [0, 4, 7, 11, 14].forEach((s, i) => tone(t + 0.1 + i * 0.07, 'triangle', 392 * semis(s), 392 * semis(s), 0.3, 0.06));
     },
+    link(n) { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 2; i++) tone(t + i * 0.07, 'triangle', 392 * semis(Math.min(n, 10) * 2 + i * 5), 392 * semis(Math.min(n, 10) * 2 + i * 5), 0.18, 0.12); },
+    bolt() { if (!ac) return; const t = ac.currentTime; noise(t, 0.35, 3500, 0.5, 0.5, 'highpass'); tone(t, 'sawtooth', 900, 70, 0.3, 0.2); },
     ui() { if (!ac) return; tone(ac.currentTime, 'sine', 900, 900, 0.04, 0.05); },
     music(on, combo, dt) {    // basit davul + bas dongusu; tempo seriyle artar
       if (!ac) return;
+      if (trk) { trkG.gain.setTargetAtTime(on ? 1.15 : 0.55, ac.currentTime, 0.4); trk.playbackRate.setTargetAtTime(on ? 1 + Math.min(combo, 60) * 0.0012 : 1, ac.currentTime, 0.5); return; }
       playing = on;
       if (!on) { nextBeat = 0; return; }
       const bpm = 92 + Math.min(combo, 60) * 0.55;
@@ -244,6 +252,7 @@ const views = new Map();    // hedef id -> {pop:[], shake, appear}
 const parts = [];           // parcaciklar
 const shots = [];           // murekkep mermileri
 const rings = [];
+const bolts = [], labels = [];   // zincir çizgileri ve yazıları
 let turret = { ang: -Math.PI / 2, recoil: 0 };
 
 function todayStr(d) { return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; }
@@ -453,6 +462,8 @@ function handleEvents() {
         break;
       }
       case 'clean': toast(`Hatasız dalga +${e.bonus}`); break;
+      case 'link': Audio.link(e.n); if (e.from) bolts.push({ a: e.from, b: { x: e.x, y: e.y }, c: PAL.turkuaz, life: 0, w: 4 }); labels.push({ s: `zincir ×${e.n}  +${e.bonus}`, x: e.x, y: e.y - 34, life: 0 }); break;
+      case 'bolt': Audio.bolt(); bolts.push({ a: e.from, b: { x: e.x, y: e.y }, c: PAL.sari, life: 0, w: 7, zig: true }); if (save.settings.sarsinti) app.shake = Math.max(app.shake, 8); break;
       case 'forgive': toast('Kalkan seriyi korudu'); break;
       case 'foldhint': toast('Klavyende ç ğ ı ö ş ü yok mu? Ayarlar › karaktersiz', 4.5); break;
       case 'upgrade': Audio.pick(); break;
@@ -700,6 +711,22 @@ function inkDrop(x, y, r, c, full) {
 }
 
 // ------------------------------------------------------------------ cizim: oyun
+function drawChain(dt) {
+  for (const b of bolts) {
+    b.life += dt; const k = Math.max(0, 1 - b.life / 0.45), n = b.zig ? 9 : 1;
+    ctx.strokeStyle = b.c; ctx.lineWidth = b.w * (0.4 + k * 0.6); ctx.globalAlpha = k; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(b.a.x, b.a.y);
+    for (let i = 1; i <= n; i++) { const q = i / n, j = i < n ? (Math.random() - 0.5) * 46 : 0; ctx.lineTo(b.a.x + (b.b.x - b.a.x) * q + j, b.a.y + (b.b.y - b.a.y) * q - j); }
+    ctx.stroke();
+  }
+  for (const l of labels) {
+    l.life += dt; ctx.globalAlpha = Math.max(0, Math.min(1, (1.1 - l.life) * 3)); ctx.font = font(20); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5; ctx.strokeStyle = PAL.kagit; const x = Math.max(110, Math.min(W - 110, l.x)); ctx.strokeText(l.s, x, l.y - l.life * 40); ctx.fillStyle = PAL.turkuaz; ctx.fillText(l.s, x, l.y - l.life * 40);
+  }
+  ctx.globalAlpha = 1;
+  for (let i = bolts.length - 1; i >= 0; i--) if (bolts[i].life > 0.45) bolts.splice(i, 1);
+  for (let i = labels.length - 1; i >= 0; i--) if (labels[i].life > 1.1) labels.splice(i, 1);
+}
 function drawTarget(t, locked) {
   const g = app.game;
   const v = viewOf(t.id);
@@ -717,6 +744,11 @@ function drawTarget(t, locked) {
   // govde
   ctx.fillStyle = PAL.kart;
   rr(ctx, x, y, w, h, 9); ctx.fill();
+  if (g.link && t.shield === null && t.typed === 0 && D.fold(t.text[0]) === g.link) {   // zincire uyan kelime: turkuaz halka
+    ctx.fillStyle = PAL.turkuaz; ctx.globalAlpha = a * (0.16 + 0.08 * Math.sin(app.t * 6)); rr(ctx, x, y, w, h, 9); ctx.fill(); ctx.globalAlpha = a;
+    ctx.strokeStyle = PAL.turkuaz; ctx.lineWidth = 3;
+    for (const s of [-7, 7]) { ctx.beginPath(); ctx.ellipse(x - 9 + s * 0.7, t.y, 7, 5, 0, 0, 6.283); ctx.stroke(); }
+  }
   ctx.lineWidth = locked ? 3 : 2;
   ctx.strokeStyle = locked ? PAL.pembe : PAL.murekkep;
   if (t.kind === 'kalkan' && t.shield !== null) {
@@ -861,6 +893,10 @@ function drawHud() {
   risoText(g.score.toLocaleString('tr-TR'), 32, 40, 34, PAL.murekkep, { align: 'left', font: `900 34px ${TITLE_FONT}` });
   ctx.font = font(16); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'left';
   ctx.fillText(`seri ${g.combo}  ·  en uzun ${g.bestCombo}`, 34, 72);
+  if (g.link) {                    // zincir: sıradaki kelimenin baş harfi
+    const L = D.trUpper(g.link), rdy = g.targets.some(t => t !== g.boss && t.shield === null && D.fold(t.text[0]) === g.link);
+    ctx.font = font(16); ctx.fillStyle = rdy ? PAL.turkuaz : PAL.soluk; ctx.fillText(`zincir ×${g.chain}  ·  sıradaki harf ${L}`, 34, 98);
+  }
   // dalga ve canlar
   const mw = g.maxWave === Infinity ? '' : ' / ' + g.maxWave;
   risoText(`Dalga ${g.wave}${mw}`, W - 32, 40, 26, PAL.murekkep, { align: 'right' });
@@ -977,6 +1013,7 @@ function drawGame() {
   const list = g.targets.slice().sort((a, b) => (a === g.lock) - (b === g.lock) || a.y - b.y);
   for (const t of list) { if (t.kind === 'patron') drawBoss(t, t === g.lock); }
   for (const t of list) { if (t.kind !== 'patron') drawTarget(t, t === g.lock); }
+  drawChain(app.paused ? 0 : 1 / 60);
   // ucan harfler: kisa omurlu, kucuk; okunan hedeflerin ustunde ama hizla solar
   for (const p of parts) {
     if (p.type !== 'char') continue;

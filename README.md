@@ -21,6 +21,8 @@ A Turkish typing shooter for the browser: type the words to hit them, finish a w
 
 Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'dan **Türkçe karaktersiz kelimeler** seçeneğini aç.
 
+**Kelime zinciri:** bitirdiğin kelimenin son harfiyle başlayan kelimeyi yazarsan zincir uzar; her üçüncü halkada yıldırım en yakın kelimeyi yok eder.
+
 ## Modlar
 
 - **Sefer:** 10 dalga, sonunda atasözü patron. 3. dalgadan sonra kaybedersen kaldığın dalgadan sürdürebilirsin (rekora sayılmaz).
@@ -35,7 +37,8 @@ Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'
 - Dalga aralarında yazarak seçilen altı güçlendirme
 - Seri çarpanı, rekorlar, rahat tempo ayarı
 - Türkçe büyük/küçük harf kuralları (i/İ, ı/I)
-- Bütün görseller ve sesler kodla üretilir; hazır varlık, dış dosya ve bağımlılık yok
+- 690 kelimelik havuz
+- Görseller ve ses efektleri kodla üretilir; tek hazır varlık müzik (CC0). Bağımlılık yok
 - Reklam ve satın alma yok
 
 ## Yerelde çalıştırma
@@ -60,10 +63,13 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.4.0`: kelime zinciri ve yıldırım, yaklaşık 300 yeni kelime, yeni müzik.
 - `v0.3.1`: küçük pencere düzeni (960x540 ve 640x360): küçük yazılar büyüyor, menü kartları genişliyor.
 - `v0.3.0`: eşli mod (iki kişi tek klavye).
 - `v0.2.0`: ilk yayın.
 
 ## Lisans
 
-MIT. Bkz. [LICENSE](LICENSE).
+Kod MIT. Bkz. [LICENSE](LICENSE).
+
+Müzik: "Sketchbook 2024-09-25", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.
