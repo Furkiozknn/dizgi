@@ -18,10 +18,13 @@ A Turkish typing shooter for the browser: type the words to hit them, finish a w
 | Kelimeye kilitlen ve vur | Kelimenin harflerini yaz |
 | Kilidi bırak | Geri Al (Backspace) |
 | Roket (varsa) | Enter |
+| Kum saati (varsa) | Tab |
 | Duraklat | Esc |
 | Menüde seçim | Seçeneğin adını yaz, ya da ok tuşları + Enter, ya da tıkla |
 
-Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'dan **Türkçe karaktersiz kelimeler** seçeneğini aç.
+Bilgisayarda Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'dan **Türkçe karaktersiz kelimeler** seçeneğini aç.
+
+**Telefon ve tablet:** dik de yan da oynanır. Oyunun kendi klavyesi alttadır, sistem klavyesi açılmaz; iki parmakla yazılabilir. Bırak, Roket ve Kum saati düğmeleri aynı klavyededir. Kelimeler dokunmatikte biraz daha yavaş gelir. Eşli mod tek fiziksel klavye istediği için dokunmatikte gizlidir.
 
 **Kelime zinciri:** bitirdiğin kelimenin son harfiyle başlayan kelimeyi yazarsan zincir uzar; her üçüncü halkada yıldırım en yakın kelimeyi yok eder.
 
@@ -77,6 +80,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.14.0`: telefon ve tablet için oyunun kendi ekran klavyesi: sistem klavyesi açılmaz, iki parmakla yazılır, dik de yan da oynanır; dokunmatikte kelimeler biraz daha yavaş gelir. Yarıda bırakılan oyunun mürekkebi ve rekoru kaydedilir, devam edince üçten geri sayar. Müzik dosyası küçüldü, İngilizcede kalan yazılar çevrildi.
 - `v0.13.0`: market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Altın uç artık parayla değil, seferi bitirince açılır.
 - `v0.12.0`: oyun içi market: mürekkep ve altın harfle baskı makinesi, kum saati, yedek sayfa, kelime paketleri, mürekkep renkleri, kâğıtlar ve kalem uçları; seviye, stok ve başarı kilitleriyle. Patrona yenilince galibiyet yazması düzeldi.
 - `v0.11.0`: patlayan kelimeler kâğıda gerçek mürekkep sıçraması bırakır.

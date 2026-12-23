@@ -100,10 +100,13 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 - Donanım `D.Game` seçeneği `ek` ile gider; verilmezse kurallar eskisiyle aynıdır. Kum saati Tab tuşu ya da ekrandaki düğme.
 - Paket kelimeleri ortak listeye altı kez eklenir, günlükte kullanılmaz. Renkler `gorunumKur` ile yerinde değişir; yeni renklerin kontrastı ölçüldü (en az 4,3:1).
 - Aynı sürümde düzeltildi: patrona yenilmek ya da son canı dalganın son kelimesinde kaybetmek galibiyet ya da biten dalga sayılıyordu.
-- Gerçek tablette denenmedi, sesler kulakla dinlenmedi.
+- Sesler kulakla dinlenmedi.
 
 ## v0.12.0 (23.12.2026)
 - Oyun içi market: mürekkep ve altın harfle baskı makinesi, kum saati, yedek sayfa, kelime paketleri, mürekkep renkleri, kâğıtlar ve kalem uçları; seviye, stok ve başarı kilitleriyle. Patrona yenilince galibiyet yazması düzeldi.
 
 ## v0.13.0 (23.12.2026)
 - Market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Altın uç artık parayla değil, seferi bitirince açılır.
+
+## v0.14.0 (23.12.2026)
+- Telefon ve tablet için oyunun kendi ekran klavyesi: sistem klavyesi açılmaz, iki parmakla yazılır, dik de yan da oynanır; dokunmatikte kelimeler biraz daha yavaş gelir. Yarıda bırakılan oyunun mürekkebi ve rekoru kaydedilir, devam edince üçten geri sayar. Müzik dosyası küçüldü, İngilizcede kalan yazılar çevrildi.

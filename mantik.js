@@ -6,6 +6,9 @@
 const W = 1280, H = 720;
 const RELAX_SPEED = 0.72, RELAX_GAP = 1.4;   // "rahat tempo" ayari
 const PLAYER = { x: 640, y: 664 };
+// oyun alanı: masaüstünde 1280x720. Telefon ve tablette görünüm kendi alanını verir: dar olur, hız yolun boyuna göre ölçeklenir (varış süresi aynı kalır)
+const ALAN = { w: W, h: H, x: PLAYER.x, y: PLAYER.y, hiz: 1, patron: 96, sinir: PLAYER.y - 120, dar: false };
+const DOK_HIZ = 0.85, DOK_ARA = 1.18;   // ekran klavyesiyle yazmak yavaştır: kelimeler biraz yavaş ve seyrek gelir
 const HURT_DIST = 64;            // hedef oyuncuya bu kadar yaklasinca can gider
 
 // Gunluk Turkce, elle secilmis. Uzunluga gore otomatik kovalara ayrilir.
@@ -252,6 +255,7 @@ class Game {
     this.r = rng(this.seed);
     this.wave = 0;
     this.maxWave = waveCount(this.mode);
+    this.A = opts.alan || ALAN; this.dokun = !!opts.dokun;
     this.state = 'ready';      // ready | wave | break | over | won
     this.targets = [];
     this.queue = [];           // dogacak hedef tarifleri
@@ -291,7 +295,14 @@ class Game {
   // --- metin yardimcilari
   norm(s) { return this.ascii ? fold(s) : s; }
   soz(u) { return this.norm(this.en ? u.en : u.word); }   // güçlendirmenin yazılacak kelimesi
-  speedMul() { return Math.pow(0.88, this.upgrades.sakin || 0) * (1 - this.ekYavas) * (this.relaxed ? RELAX_SPEED : 1); }
+  speedMul() { return Math.pow(0.88, this.upgrades.sakin || 0) * (1 - this.ekYavas) * (this.relaxed ? RELAX_SPEED : 1) * (this.dokun ? DOK_HIZ : 1); }
+  // görünüm alanı değiştirdi (ekran döndü): hedefler yeni alana taşınır
+  alanKur(a) {
+    const o = this.A; this.A = a; if (o.w === a.w && o.h === a.h) return;
+    for (const t of this.targets) { t.x *= a.w / o.w; t.y = t.kind === 'patron' ? a.patron + (t.y - o.patron) * (a.sinir - a.patron) / (o.sinir - o.patron) : t.y * a.y / o.y; }
+    if (this.linkPos) this.linkPos = { x: this.linkPos.x * a.w / o.w, y: this.linkPos.y * a.y / o.y };
+  }
+  yari(t) { return t.current.length * 7.5 + 21; }   // kelime kutusunun yarı eni (yaklaşık)
   mult() { return 1 + Math.min(4, Math.floor(this.combo / (this.upgrades.ritim ? 10 : 15))); }
 
   // zincir kurulabilsin diye yeni kelimelerin bir kısmı ekrandaki bir kelimenin son harfiyle başlar
@@ -335,6 +346,7 @@ class Game {
     this.wave = n;
     this.spec = waveSpec(this.mode, n);
     if (this.relaxed) this.spec.gap *= RELAX_GAP;
+    if (this.dokun) this.spec.gap *= DOK_ARA;
     this.state = 'wave';
     this.queue = [];
     this.spawnT = 1.8;         // dalga basligi okunurken ekran bos kalsin
@@ -349,7 +361,7 @@ class Game {
   spawnBoss() {
     const list = this.spec.short ? (this.en ? SHORT_EN : SHORT_SENTENCES) : this.en ? SENTENCES_EN : SENTENCES;
     const text = this.norm(this.r.pick(list));
-    const b = new Target(text, 'patron', W / 2, 96, 7 * this.speedMul());
+    const b = new Target(text, 'patron', this.A.w / 2, this.A.patron, 7 * this.speedMul());
     this.boss = b;
     this.targets.push(b);
     this.minionT = 2.0;
@@ -360,13 +372,14 @@ class Game {
     let len = s.len;
     if (kind === 'hizli') len = 'k';
     const text = this.pickWord(len, this.r() < 0.5 ? this.linkLetter() : null);
-    const x = 220 + this.r() * (W - 440);   // ust koselerdeki puan/dalga yazisina binmesin
+    const A = this.A, pay = A.dar ? Math.min(A.w / 2, text.length * 7.5 + 26) : 220, x = pay + this.r() * (A.w - 2 * pay);   // ust koselerdeki puan/dalga yazisina binmesin
     const lenF = Math.max(0.62, Math.min(1.12, 1.25 - 0.055 * text.length));
     let sp = s.speed * lenF * this.speedMul() * this.r.range(0.92, 1.08);
     const extra = { phase: this.r() * 6.28 };
     if (kind === 'hizli') sp *= 1.65;
     if (kind === 'kalkan') extra.shield = this.pickWord('k');
-    const t = new Target(text, kind, x, -24, sp, extra);
+    let y = -24; if (A.dar && this.boss) { y = this.boss.y + A.yarim; sp *= Math.max(0.25, (A.y - 40 - y) / (A.y - 40)); }   // dar alanda kelimeler atasözünü örtmez, kutunun altından çıkar
+    const t = new Target(text, kind, x, y, sp, extra);
     this.targets.push(t);
     this.events.push({ t: 'spawn', id: t.id, kind });
     return t;
@@ -394,16 +407,17 @@ class Game {
       }
     }
     // hareket: oyuncuya dogru
+    const A = this.A;
     for (const t of this.targets.slice()) {
       t.age += dt;
-      const dx = PLAYER.x - t.x, dy = PLAYER.y - t.y;
+      const dx = A.x - t.x, dy = A.y - t.y;
       const d = Math.hypot(dx, dy) || 1;
-      let vx = dx / d * t.speed, vy = dy / d * t.speed;
-      if (t.kind === 'hizli') vx += Math.sin(t.age * 3 + t.phase) * 40;
-      if (t.kind === 'patron') { vx = 0; vy = t.speed; }
+      let vx = dx / d * t.speed * A.hiz, vy = dy / d * t.speed * A.hiz;
+      if (t.kind === 'hizli') vx += Math.sin(t.age * 3 + t.phase) * 40 * A.hiz;
+      if (t.kind === 'patron') { vx = 0; vy = t.speed * (A.sinir - A.patron) / (ALAN.sinir - ALAN.patron); }
       t.x += vx * dt; t.y += vy * dt;
-      t.x = Math.max(40, Math.min(W - 40, t.x));
-      if (d < HURT_DIST || (t.kind === 'patron' && t.y > PLAYER.y - 120)) this.hurt(t);
+      const pay = A.dar && t.kind !== 'patron' ? Math.min(A.w / 2, this.yari(t)) : 40; t.x = Math.max(pay, Math.min(A.w - pay, t.x));
+      if (d < HURT_DIST || (t.kind === 'patron' && t.y > A.sinir)) this.hurt(t);
     }
     if (this.state !== 'wave') return;   // oyun bu karede bittiyse dalga da bitmiş sayılmasın (kayıp, galibiyete dönüyordu)
     this.separate(dt);
@@ -427,6 +441,7 @@ class Game {
           const s = dx >= 0 ? 1 : -1;
           a.x -= s * push; b.x += s * push;
           if (Math.abs(dx) < 4) { a.y -= push * 0.5; }
+          if (this.A.dar && Math.min(a.x, b.x) - minDx / 2 < 24 && Math.max(a.x, b.x) + minDx / 2 > this.A.w - 24) (a.y < b.y ? a : b).y -= push * 0.7;   // dar alanda yana yer yoksa üstteki bekler
         }
       }
     }
@@ -435,7 +450,7 @@ class Game {
   hurt(t) {
     if (this.yedek > 0 && (t === this.boss || this.lives <= 1)) {   // yedek sayfa: bir kez, sayfa temizlenir ve bir canla sürer
       this.yedek--; this.lives = 1; this.combo = 0; this.link = null; this.chain = 0; this.lock = null;
-      this.targets.slice().forEach(x => { if (x !== this.boss) this.remove(x); }); if (this.boss) this.boss.y = 96;
+      this.targets.slice().forEach(x => { if (x !== this.boss) this.remove(x); }); if (this.boss) this.boss.y = this.A.patron;
       this.events.push({ t: 'yedek', x: t.x, y: t.y }); return;
     }
     this.remove(t);
@@ -549,7 +564,7 @@ class Game {
     this.words += 1;
     this.lock = null;
     this.remove(t);
-    this.events.push({ t: 'kill', id: t.id, x: t.x, y: t.y, text: t.display, kind: t.kind, from: { x: PLAYER.x, y: PLAYER.y } });
+    this.events.push({ t: 'kill', id: t.id, x: t.x, y: t.y, text: t.display, kind: t.kind, from: { x: this.A.x, y: this.A.y } });
     if (t !== this.boss) this.chainUp(t);
     if (t === this.boss) {
       this.boss = null;
@@ -600,7 +615,7 @@ class Game {
       this.remove(t);
       this.words += 1;
       this.score += t.text.length * 10;
-      this.events.push({ t: 'kill', id: t.id, x: t.x, y: t.y, text: t.display, kind: t.kind, rocket: true, from: { x: PLAYER.x, y: PLAYER.y } });
+      this.events.push({ t: 'kill', id: t.id, x: t.x, y: t.y, text: t.display, kind: t.kind, rocket: true, from: { x: this.A.x, y: this.A.y } });
     }
     return true;
   }
@@ -660,7 +675,7 @@ function shareText(modeName, dateStr, st) {
     ` · ${st.score.toLocaleString('tr-TR')} puan\n${st.wpm} k/dk · %${st.acc} isabet · en uzun seri ${st.bestCombo} · zincir ${st.bestChain || 0}${bar}`;
 }
 
-const API = { listeOku, LISTE_EN_AZ, W, H, PLAYER, HURT_DIST, WORDS_EN, BUCKETS_EN, SENTENCES_EN, SHORT_EN, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
+const API = { ALAN, listeOku, LISTE_EN_AZ, W, H, PLAYER, HURT_DIST, WORDS_EN, BUCKETS_EN, SENTENCES_EN, SHORT_EN, WORDS, BUCKETS, SENTENCES, SHORT_SENTENCES, SEFER, UPGRADES,
   trLower, trUpper, fold, endLetter, hasTr, rng, dailySeed, waveSpec, waveCount, Target, Game, shareText, keySide };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.DIZGI = API;
