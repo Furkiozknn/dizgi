@@ -49,6 +49,8 @@ try {
     save.daily = s.daily && typeof s.daily === 'object' ? s.daily : {};
     Object.assign(save.settings, s.settings || {});
     save.liste = typeof s.liste === 'string' ? s.liste : ''; save.listeAcik = !!s.listeAcik;
+    for (const k of ['murekkep', 'basilan', 'altin', 'seferBitti']) if (Number.isFinite(s[k])) save[k] = s[k];
+    save.market = s.market;
   }
 } catch (e) { /* bozuk kayit: varsayilanla devam */ }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
@@ -75,14 +77,19 @@ function dotTile(color, size, rad) {
   return c;
 }
 const GRAIN = grainTile();
-const DOT_BLUE = ctx.createPattern(dotTile(PAL.lacivert, 6, 1.7), 'repeat');
-const DOT_PINK = ctx.createPattern(dotTile(PAL.pembe, 6, 1.6), 'repeat');
-const DOT_BLUE_FINE = ctx.createPattern(dotTile(PAL.lacivert, 5, 1.0), 'repeat');
+let DOT_BLUE, DOT_PINK, DOT_BLUE_FINE;
+function noktaKur() {
+  DOT_BLUE = ctx.createPattern(dotTile(PAL.lacivert, 6, 1.7), 'repeat');
+  DOT_PINK = ctx.createPattern(dotTile(PAL.pembe, 6, 1.6), 'repeat');
+  DOT_BLUE_FINE = ctx.createPattern(dotTile(PAL.lacivert, 5, 1.0), 'repeat');
+}
+noktaKur();
+let kagitUst = '#f6eedd', kagitAlt = '#ece0c7', kagitRgb = '243,234,216', topAdi = '';   // marketten takılan kâğıt ve uç
 
 function paperLayer() {
   const c = makeCanvas(W, H), g = c.getContext('2d');
   const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, '#f6eedd'); grd.addColorStop(1, '#ece0c7');
+  grd.addColorStop(0, kagitUst); grd.addColorStop(1, kagitAlt);
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   // buyuk baski lekeleri (derinlik): yarim ton daireler, kayik iki renk
   g.globalAlpha = 0.10;
@@ -101,7 +108,7 @@ function paperLayer() {
   g.fillStyle = v; g.fillRect(0, 0, W, H);
   return c;
 }
-const PAPER = paperLayer();
+let PAPER = paperLayer();
 const STAINS = makeCanvas(W, H);
 const sctx = STAINS.getContext('2d');
 let stainFade = 0;
@@ -277,7 +284,8 @@ function todayStr(d) { return `${String(d.getDate()).padStart(2, '0')}.${String(
 function newGame(mode, seed, from) {
   app.mode = mode;
   app.seed = seed;
-  app.game = new D.Game({ mode, seed, dil: Ortak.en ? 'en' : 'tr', ascii: save.settings.ascii, liste: kendiListe(), relaxed: (save.settings.rahat || mode === 'esli') && mode !== 'gunluk' && mode !== 'duello' });
+  app.game = new D.Game({ mode, seed, dil: Ortak.en ? 'en' : 'tr', ascii: save.settings.ascii, liste: kendiListe() || paketListe(), ek: donanim(mode), relaxed: (save.settings.rahat || mode === 'esli') && mode !== 'gunluk' && mode !== 'duello' });
+  app.kazanc = { m: 0, a: 0, tm: 0, ta: 0 };
   app.coop = { hit: [0, 0], miss: [0, 0] };   // eşli mod: sol / sağ yarı katkısı
   if (mode === 'esli') toast('Sol yarı 1. oyuncu, sağ yarı 2. oyuncu: her kelimeyi birlikte yazın.', 4.5);
   app.screen = 'oyun';
@@ -319,6 +327,8 @@ function startMode(mode) {
   } else if (mode === 'duello') {
     app.duel = { seed: (Math.random() * 1e9) >>> 0, results: [], turn: 0 };
     app.screen = 'duello_ara';
+  } else if (mode === 'market') {
+    app.menuTyped = ''; Market.ac();
   } else if (mode === 'ayar') {
     app.screen = 'ayar'; app.menuTyped = '';
   } else if (mode === 'hikaye') {
@@ -336,6 +346,7 @@ const MENU = [
   { id: 'gunluk', word: 'günlük', en: 'daily', desc: 'herkese aynı kelimeler' },
   { id: 'duello', word: 'düello', en: 'duel', desc: 'iki kişi sırayla, aynı dalgalar' },
   { id: 'esli', word: 'eşli', en: 'coop', desc: 'iki kişi tek klavye: sol yarı + sağ yarı' },
+  { id: 'market', word: 'market', en: 'shop', desc: '' },
   { id: 'ayar', word: 'ayarlar', en: 'settings', desc: 'ses, müzik, karaktersiz kelimeler' },
   { id: 'hikaye', word: 'hikâye', en: 'story', desc: 'açılış sahnesini yeniden izle' },
 ];
@@ -380,12 +391,12 @@ function keyChar(e) {
 // Girdi iki yoldan gelir: tus olayi (fiziksel klavye) ve gizli kutuya metin girisi (sanal klavye, IME,
 // bazi otomasyon araclari). Tus olayinda islenen karakter kutuya dusmesin diye engellenir.
 const inputBox = document.getElementById('giris');
-function focusInput() { if (listeAcikMi) return; try { inputBox.focus({ preventScroll: true }); } catch (e) { inputBox.focus(); } }
+function focusInput() { if (listeAcikMi || Market.acik) return; try { inputBox.focus({ preventScroll: true }); } catch (e) { inputBox.focus(); } }
 // Ekran klavyesi kutudaki metni kendi belleğinde de tutar: her harfte kutuyu boşaltmak hızlı yazarken harf yutuyordu.
 // Kutu dolu kalır, yalnız yeni eklenen harfler işlenir; yazmaya ara verilince boşaltılır.
 let kutuSon = '', kutuBos = 0;
 inputBox.addEventListener('input', () => {
-  if (Sahne.acik || performance.now() - sahneBitti < 300) { kutuSon = inputBox.value; return; }   // sahneyi geçen harf oyuna yazılmaz
+  if (Sahne.acik || Market.acik || performance.now() - sahneBitti < 300) { kutuSon = inputBox.value; return; }   // sahneyi geçen harf oyuna yazılmaz
   const y = inputBox.value; let i = 0;
   while (i < kutuSon.length && i < y.length && y[i] === kutuSon[i]) i++;
   kutuSon = y;
@@ -393,7 +404,7 @@ inputBox.addEventListener('input', () => {
   for (const c of y.slice(i)) if (c !== '\n') routeKey({ key: c, shiftKey: false, getModifierState: () => false, preventDefault() {} }, c);
 });
 window.addEventListener('keydown', e => {
-  if (Sahne.acik) return;   // Android geri tuşu pencereye yollanır, sahneden önce buraya düşer
+  if (Sahne.acik || Market.acik) return;   // Android geri tuşu pencereye yollanır, sahneden önce buraya düşer
   if (tutulu && e.repeat) { e.preventDefault(); return; }
   tutulu = false;
   if (listeAcikMi) { if (e.key === 'Escape') listeBitir(); return; }
@@ -443,11 +454,12 @@ function gameKey(e, ch) {
   const g = app.game, k = e.key;
   if (k === 'Escape') { app.paused = !app.paused; app.menuTyped = ''; Audio.ui(); return; }
   if (app.paused) {
-    if (ch && ch !== ' ') { const it = menuMatch([{ id: 'menu', word: 'menü', en: 'menu' }, { id: 'devam', word: 'devam', en: 'resume' }], ch); if (it) { if (it.id === 'menu') app.screen = 'menu'; app.paused = false; } }
+    if (ch && ch !== ' ') { const it = menuMatch([{ id: 'menu', word: 'menü', en: 'menu' }, { id: 'devam', word: 'devam', en: 'resume' }], ch); if (it) { if (it.id === 'menu') { app.screen = 'menu'; kazancYaz(); } app.paused = false; } }
     return;
   }
   if (k === 'Backspace') { g.unlock(); return; }
   if (k === 'Enter') { g.rocket(); return; }
+  if (k === 'Tab') { if (g.kumSaati()) handleEvents(); return; }
   if (!ch) return;
   let alt = null;
   if (ch === 'I' && !e.shiftKey && e.getModifierState && e.getModifierState('CapsLock')) alt = 'i';
@@ -474,6 +486,7 @@ function dokGuncelle() {
   const acik = dokunmatik && app.screen === 'oyun' && !Sahne.acik, alt = offY + H * scale;
   dokEl.style.display = acik ? 'flex' : 'none';
   if (!acik) return;
+  dokEl.querySelector('[data-tus="Tab"]').style.display = app.game && app.game.kum > 0 ? '' : 'none';
   const yanda = window.innerHeight - alt < 56 && offX >= 96;   // altta yer yok, yanda var (yatay tutuş): sola alt alta
   dokEl.style.flexDirection = yanda ? 'column' : 'row';
   dokEl.style.right = yanda ? 'auto' : '0'; dokEl.style.left = yanda ? '8px' : '0'; dokEl.style.width = yanda ? offX - 16 + 'px' : 'auto';
@@ -528,7 +541,7 @@ function handleEvents() {
         app.flash = 0.12;
         break;
       case 'lock': Audio.lock(); break;
-      case 'kill': explode(e); if (e.kind === 'patron') patronMetni = e.text; break;
+      case 'kill': if (app.kazanc) { app.kazanc.m += e.text.length >= 8 ? 2 : 1; if (e.kind === 'patron' && !kendiListe()) app.kazanc.a += 2; } explode(e); if (e.kind === 'patron') patronMetni = e.text; break;
       case 'shield':
         Audio.shield();
         ringAt(e.x, e.y, PAL.turkuaz, 70);
@@ -548,15 +561,19 @@ function handleEvents() {
         if (sahne && tekKisi() && Sahne.ilk('dizgi', sahne)) sahneSira = () => (sahne === 'ters' ? tersSahnesi : patronSahnesi)(() => { afis.t = 0; app.banner = afis; });
         break;
       }
-      case 'clean': toast(`Hatasız dalga +${e.bonus}`); break;
+      case 'clean': if (g.wave >= 3 && !kendiListe()) app.kazanc.a++; toast(`Hatasız dalga +${e.bonus}`); break;
       case 'link': Audio.link(e.n); if (e.from) bolts.push({ a: e.from, b: { x: e.x, y: e.y }, c: PAL.turkuaz, life: 0, w: 4 }); labels.push({ s: `zincir ×${e.n}  +${e.bonus}`, x: e.x, y: e.y - 34, life: 0 }); break;
       case 'bolt': Audio.bolt(); bolts.push({ a: e.from, b: { x: e.x, y: e.y }, c: PAL.sari, life: 0, w: 7, zig: true }); if (save.settings.sarsinti) app.shake = Math.max(app.shake, 8); break;
       case 'forgive': toast('Kalkan seriyi korudu'); break;
       case 'foldhint': toast('Klavyende ç ğ ı ö ş ü yok mu? Ayarlar › karaktersiz', 4.5); break;
       case 'upgrade': Audio.pick(); break;
       case 'choicehit': Audio.key(2, 0); break;
-      case 'break': break;
-      case 'won': case 'over': onEnd(); break;
+      case 'break': app.kazanc.m += 3; kazancYaz(); break;
+      case 'ekroket': Market.kullan('roket'); break;
+      case 'kum': Market.kullan('kum'); Audio.shield(); ringAt(P.x, P.y - 200, PAL.turkuaz, 620); toast('Kum saati: kelimeler durdu', 2.4); break;
+      case 'yedek': Market.kullan('yedek'); Audio.boss(); ringAt(e.x, e.y, PAL.sari, 500); sctx.clearRect(0, 0, W, H); app.flash = 0.2; toast('Yedek sayfa açıldı', 2.6); break;
+      case 'won': app.kazanc.m += 3; if (app.mode === 'sefer' && !DEV) save.seferBitti = (save.seferBitti || 0) + 1; onEnd(); break;
+      case 'over': onEnd(); break;
     }
   }
 }
@@ -652,6 +669,7 @@ function onEnd() {
     }
     persist();
   }
+  kazancYaz();
   app.endInfo = { st, isBest, prevBest, at: app.t, copied: false };
   if (app.mode === 'duello') {
     app.duel.results.push(st);
@@ -664,7 +682,7 @@ function onEnd() {
 }
 function endItems() {
   if (app.screen === 'duello_son') return [{ id: 'tekrar', word: 'rövanş', en: 'rematch' }, { id: 'menu', word: 'menü', en: 'menu' }];
-  const items = [{ id: 'tekrar', word: 'tekrar', en: 'again' }, { id: 'menu', word: 'menü', en: 'menu' }];
+  const items = [{ id: 'tekrar', word: 'tekrar', en: 'again' }, { id: 'menu', word: 'menü', en: 'menu' }, { id: 'market', word: 'market', en: 'shop' }];
   if (app.mode === 'gunluk') items.push({ id: 'kopyala', word: 'kopyala', en: 'copy' });
   const st = app.endInfo && app.endInfo.st;
   if (app.mode === 'sefer' && st && !st.won && st.wave >= 3) items.push({ id: 'surdur', word: 'sürdür', en: 'continue' });
@@ -674,6 +692,7 @@ function endAction(id) {
   if (id === 'tekrar') replay();
   else if (id === 'menu') { app.screen = 'menu'; Audio.ui(); }
   else if (id === 'kopyala') copyShare();
+  else if (id === 'market') Market.ac();
   else if (id === 'surdur') { Audio.ui(); newGame('sefer', (Math.random() * 1e9) >>> 0, app.endInfo.st.wave); }
 }
 function replay() {
@@ -957,9 +976,15 @@ function drawTurret() {
   // namlu
   ctx.rotate(turret.ang + Math.PI / 2);
   const rec = turret.recoil * 7;
-  ctx.fillStyle = PAL.murekkep;
-  rr(ctx, -8, -52 + rec, 16, 38, 5); ctx.fill();
-  ctx.fillStyle = PAL.pembe; ctx.fillRect(-8, -52 + rec, 16, 6);
+  if (topAdi) {                    // dolma kalem ucu: yarık ve göz
+    ctx.fillStyle = topAdi === 'altin' ? '#e0a526' : PAL.murekkep; ctx.strokeStyle = PAL.murekkep; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-10, -12 + rec); ctx.lineTo(-13, -32 + rec); ctx.quadraticCurveTo(-7, -48 + rec, 0, -62 + rec); ctx.quadraticCurveTo(7, -48 + rec, 13, -32 + rec); ctx.lineTo(10, -12 + rec); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = topAdi === 'altin' ? PAL.murekkep : PAL.kart; ctx.beginPath(); ctx.moveTo(0, -58 + rec); ctx.lineTo(0, -34 + rec); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -31 + rec, 3, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = PAL.pembe; ctx.fillRect(-10, -16 + rec, 20, 5);
+  } else {
+    ctx.fillStyle = PAL.murekkep; rr(ctx, -8, -52 + rec, 16, 38, 5); ctx.fill();
+    ctx.fillStyle = PAL.pembe; ctx.fillRect(-8, -52 + rec, 16, 6);
+  }
   if (turret.recoil > 0.6) { ctx.fillStyle = PAL.pembe; ctx.globalAlpha = turret.recoil - 0.4; ctx.beginPath(); ctx.arc(0, -60 + rec, 10 * turret.recoil, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.restore();
   // seri gostergesi: tabandaki yay
@@ -998,6 +1023,7 @@ function drawHud() {
     ctx.font = font(15); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'right';
     ctx.fillText(`Roket ×${g.rockets}  (Enter)`, W - 32, 108);
   }
+  if (g.kum > 0 || g.donuk > 0) { ctx.font = font(15); ctx.fillStyle = PAL.turkuaz; ctx.textAlign = 'right'; ctx.fillText(g.donuk > 0 ? `Kum saati: ${Math.ceil(g.donuk)}` : dokunmatik ? 'Kum saati hazır' : 'Kum saati  (Tab)', W - 32, 132); }
   if (app.mode === 'esli' && app.coop) {   // iki yarının etiketi ve katkısı
     ctx.font = font(16); ctx.textBaseline = 'middle';
     ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'left';
@@ -1034,7 +1060,7 @@ function drawBanner() {
 function drawBreak() {
   const g = app.game;
   ctx.save();
-  ctx.fillStyle = 'rgba(243,234,216,0.72)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(${kagitRgb},0.72)`; ctx.fillRect(0, 0, W, H);
   risoText(`Dalga ${g.wave} bitti`, W / 2, 128, 40, PAL.murekkep, { font: `900 40px ${TITLE_FONT}`, shadow: PAL.pembe, off: 3 });
   ctx.font = font(20); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'center';
   const st = g.stats();
@@ -1116,7 +1142,7 @@ function drawGame() {
   drawBanner();
   if (g.state === 'break') drawBreak();
   if (app.paused) {
-    ctx.fillStyle = 'rgba(243,234,216,0.82)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(${kagitRgb},0.82)`; ctx.fillRect(0, 0, W, H);
     risoText('Duraklatıldı', W / 2, 300, 48, PAL.murekkep, { font: `900 48px ${TITLE_FONT}`, shadow: PAL.pembe, off: 3 });
     ctx.font = font(22); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'center';
     ctx.fillText('Esc ya da "devam" yaz: sürdür  ·  "menü" yaz: ana menü', W / 2, 360);
@@ -1181,10 +1207,11 @@ function drawMenu() {
   ctx.font = font(22); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'center';
   ctx.fillText('yaz · vur · dağıt', W / 2, 214);
   menuList(MENU, W / 2, 237, it => startMode(it.id), it => {
+    if (it.id === 'market') return `${save.murekkep} mürekkep · ${save.altin} altın harf`;
     if (it.id === 'gunluk') { const k = String(D.dailySeed(new Date())); return save.daily[k] ? `bugün: ${save.daily[k].score.toLocaleString('tr-TR')} puan` : it.desc; }
     if (save.best[rekorAdi(it.id)]) return `${it.desc} · rekor ${save.best[rekorAdi(it.id)].toLocaleString('tr-TR')}`;
     return it.desc;
-  }, 52, 46);
+  }, 46, 41);
   ctx.font = font(16, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
   ctx.fillText('Seçmek için kelimeyi yaz, oklarla gezin ya da tıkla.', W / 2, 618);
   ctx.fillText(kendiListe() ? `Kendi listen açık: ${kendiListe().length} kelime (günlük hariç)` : Ortak.en ? 'English words, any keyboard' : save.settings.ascii ? 'Türkçe karaktersiz kelimeler açık' : 'Türkçe Q klavye: ç ğ ı ö ş ü ve İ/ı ayrımı geçerli', W / 2, 642);
@@ -1247,6 +1274,7 @@ function drawEnd() {
     ctx.font = font(15, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
     ctx.fillText(info.copied ? 'Sonuç panoda: arkadaşına yapıştır.' : 'Aynı kelimeler bugün herkese geliyor. Sonucunu paylaş.', W / 2, 500);
   }
+  const kz = app.kazanc; if (kz && kz.tm) { ctx.font = font(18); ctx.fillStyle = PAL.pembeYazi; ctx.textAlign = 'center'; ctx.fillText(`+${kz.tm} mürekkep` + (kz.ta ? ` · +${kz.ta} altın harf` : ''), W / 2, 654); }
   endButtons(540);
 }
 
@@ -1504,6 +1532,64 @@ function kapanis(kazandi, kalan, bitti) {
 const tekKisi = () => !DEV && (app.mode === 'sefer' || app.mode === 'sonsuz');   // günlük, düello ve eşlide sahne çıkmaz
 window.__sahne = { giris: () => girisSahnesi(() => { }), ters: () => tersSahnesi(() => { }), patron: () => patronSahnesi(() => { }), son: k => kapanis(k, [], () => { }) };
 
+// ------------------------------------------------------------------ market: mürekkep ve altın harf. Donanım yalnız sefer ve sonsuzda; günlük, düello ve eşlide herkes eşit.
+const PAKET = {
+  deniz: ['dalga martı liman yelken pusula fener kaptan balina yunus ahtapot midye mercan yosun kumsal kürek çapa rıhtım tekne vapur denizci denizkızı korsan hazine fırtına poyraz lodos köpük istiridye vatoz karides ıstakoz levrek palamut hamsi olta güverte dümen dalgıç yakamoz sandal iskele batık girdap körfez',
+    'wave gull harbor sail compass lantern captain whale dolphin octopus mussel coral seaweed beach paddle anchor pier boat ferry sailor mermaid pirate treasure storm breeze tide foam oyster stingray shrimp lobster salmon tuna herring hook deck rudder diver shipwreck raft dock whirlpool bay lagoon'],
+  uzay: ['yıldız gezegen roket uydu kuyruklu galaksi yörünge meteor krater astronot teleskop kapsül mekik güneş dünya merkür venüs satürn jüpiter neptün plüton ay tutulma karadelik nebula ışıkyılı evren kozmos rasathane robot sinyal anten yerçekimi atmosfer kutup ufuk göktaşı istasyon fırlatma keşif gezgin',
+    'star planet rocket satellite comet galaxy orbit meteor crater astronaut telescope capsule shuttle sun earth mercury venus saturn jupiter neptune pluto moon eclipse blackhole nebula lightyear universe cosmos observatory robot signal antenna gravity atmosphere pole horizon asteroid station launch explore rover'],
+  mutfak: ['mercimek pilav börek baklava lahmacun pide köfte dolma sarma mantı simit peynir zeytin yoğurt ayran turşu bulgur nohut fasulye patlıcan domates biber soğan sarımsak maydanoz nane kekik tarçın karanfil tencere tava kepçe oklava fırın hamur çorba reçel helva lokum kadayıf künefe menemen çaydanlık',
+    'lentil rice pastry baklava pizza bread meatball dolma noodle dumpling bagel cheese olive yogurt butter pickle wheat chickpea bean eggplant tomato pepper onion garlic parsley mint thyme cinnamon clove saucepan skillet ladle roller oven dough soup jam pudding candy muffin pancake omelette teapot'],
+};
+function paketListe() { const p = Market.takili('paket'); if (!p) return null; const l = PAKET[p.id][Ortak.en ? 1 : 0].split(' '); return [].concat(Ortak.en ? D.WORDS_EN : D.WORDS, l, l, l, l, l, l); }   // ortak kelimelerin arasına sık sık karışır
+function donanim(mode) {
+  if (mode !== 'sefer' && mode !== 'sonsuz') return null; const h = id => Market.hazir(id) ? 1 : 0;
+  return { can: Market.sahip('kalin'), yavas: Market.sahip('yay') * 0.04, silgi: Market.sahip('silgi'), roket: h('roket'), kum: h('kum'), yedek: h('yedek') };
+}
+function kazancYaz() {
+  const k = app.kazanc; if (!k || DEV || app.mode === 'duello') return;
+  save.murekkep += k.m; save.basilan += k.m; save.altin += k.a; k.tm += k.m; k.ta += k.a; k.m = k.a = 0; persist();
+}
+if (!Number.isFinite(save.murekkep)) { const b = Object.values(save.best).filter(Number.isFinite); save.murekkep = save.basilan = Math.min(300, Math.round(b.reduce((a, c) => a + c, 0) / 300)); save.altin = Math.min(4, b.length); }   // eski kayıt: rekorlar sayılır
+save.market = Market.kayit(save.market);
+const PAL0 = Object.assign({}, PAL); let gorunumAdi = '|';
+function gorunumKur() {
+  const m = Market.takili('murekkep'), k = Market.takili('kagit'), t = Market.takili('uc'), ad = (m ? m.id : '') + '|' + (k ? k.id : '');
+  topAdi = t ? t.id : ''; if (ad === gorunumAdi) return; gorunumAdi = ad;
+  Object.assign(PAL, PAL0, m ? m.pal : null); [kagitUst, kagitAlt] = k ? k.kagit : ['#f6eedd', '#ece0c7'];
+  kagitRgb = [1, 3, 5].map(i => parseInt(kagitUst.substr(i, 2), 16)).join(); document.body.style.background = document.documentElement.style.background = k ? k.kagit[2] : '';
+  noktaKur(); PAPER = paperLayer();
+}
+const ikiRenk = p => `linear-gradient(120deg,${p.pembe} 50%,${p.lacivert} 50%)`;
+const MUREKKEP = { bahce: { lacivert: '#1f6b4a', pembe: '#ff7f45', pembeYazi: '#ab3f14' }, uzum: { lacivert: '#5b3a9c', pembe: '#f29a1f', pembeYazi: '#8f4c00' }, gazete: { lacivert: '#40424c', pembe: '#e23b32', pembeYazi: '#b3201a' } };
+Market.kur({
+  adim: 40, seviyeAd: ['Usta derecesi', 'Printer rank'], paralar: [{ id: 'murekkep', ad: ['mürekkep', 'ink'], renk: '#3056a8' }, { id: 'altin', ad: ['altın harf', 'gold letters'], renk: '#d9961a' }],
+  renk: { perde: 'rgba(31,33,64,.6)', zemin: '#fffaf0', kart: 'rgba(227,213,184,.38)', cizgi: 'rgba(31,33,64,.3)', metin: '#1f2140', vurgu: '#ff7d9d', vurguYazi: '#1f2140', uyari: '#b3243f' },
+  gruplar: [{ id: 'makine', ad: ['Baskı makinesi', 'Printing press'], not: ['Kalıcıdır; sefer ve sonsuzda çalışır. Günlük, düello ve eşlide herkes eşittir.', 'Permanent; works in campaign and endless. Daily, duel and coop stay equal.'] }, { id: 'cekmece', ad: ['Harf çekmecesi', 'Type drawer'], not: ['Oyun başına her birinden en çok bir tane, sefer ve sonsuzda.', 'At most one of each per run, in campaign and endless.'] }, { id: 'paket', ad: ['Kelime paketleri', 'Word packs'], not: ['Paketin kelimeleri sık sık karşına çıkar. Günlükte ve kendi listende kapalıdır.', 'Pack words show up often. Off in the daily run and with your own list.'] }, { id: 'murekkep', ad: ['Mürekkep renkleri', 'Ink colours'] }, { id: 'kagit', ad: ['Kâğıtlar', 'Papers'] }, { id: 'uc', ad: ['Kalem uçları', 'Pen nibs'] }],
+  nasil: ['Her kelime 1, sekiz harf ve üstü 2 mürekkep verir; biten her dalga 3 ekler. Altın harf 3. dalgadan sonra hatasız biten dalgadan (1) ve patrondan (2) gelir. Kendi listenle yalnız mürekkep kazanılır, düelloda kazanç yoktur.', 'Each word gives 1 ink, words of eight letters or more give 2; every finished wave adds 3. Gold letters come from flawless waves from wave 3 on (1) and from the boss (2). Your own list earns ink only, duels earn nothing.'],
+  urunler: [
+    { id: 'yay', grup: 'makine', tur: 'kademe', ikon: 'saat', ad: ['Gevşek yay', 'Loose spring'], acik: ['Kelimeler her kademede %4 yavaş gelir.', 'Words come 4% slower per tier.'], fiyat: [{ murekkep: 50 }, { murekkep: 130 }, { murekkep: 260 }], sv: [1, 4, 7] },
+    { id: 'silgi', grup: 'makine', tur: 'kademe', ikon: 'tas', ad: ['Silgi', 'Eraser'], acik: ['Her dalgada kademe başına bir yanlış tuş seriyi bozmaz.', 'One wrong key per tier does not break your streak each wave.'], fiyat: [{ murekkep: 40 }, { murekkep: 120 }], sv: [2, 5] },
+    { id: 'kalin', grup: 'makine', tur: 'kademe', ikon: 'kitap', ad: ['Kalın kâğıt', 'Thick paper'], acik: ['Oyuna kademe başına bir can fazlasıyla başlarsın.', 'Start with one extra life per tier.'], fiyat: [{ murekkep: 80 }, { murekkep: 220, altin: 3 }], sv: [3, 6] },
+    { id: 'roket', grup: 'cekmece', tur: 'stok', max: 3, ikon: 'alev', ad: ['Mürekkep roketi', 'Ink rocket'], acik: ['Enter: en yakın üç kelimeyi patlatır.', 'Enter: blows up the three nearest words.'], fiyat: [{ murekkep: 35 }], sv: [2] },
+    { id: 'kum', grup: 'cekmece', tur: 'stok', max: 3, ikon: 'saat', ad: ['Kum saati', 'Hourglass'], acik: ['Tab ya da ekrandaki düğme: kelimeler 5 saniye durur, sen yazmaya devam edersin.', 'Tab or the on-screen button: words stop for 5 seconds while you keep typing.'], fiyat: [{ altin: 2 }], sv: [3] },
+    { id: 'yedek', grup: 'cekmece', tur: 'stok', max: 2, ikon: 'kalp', ad: ['Yedek sayfa', 'Spare page'], acik: ['Son canın gidince sayfa temizlenir, bir canla sürersin.', 'When your last life goes the page is cleared and you go on with one life.'], fiyat: [{ altin: 4 }], sv: [5] },
+    { id: 'deniz', grup: 'paket', yer: 'paket', ikon: 'kutu', ad: ['Deniz paketi', 'Sea pack'], acik: ['martı, pusula, yakamoz…', 'gull, compass, lagoon…'], fiyat: [{ murekkep: 70 }], sv: [2] },
+    { id: 'uzay', grup: 'paket', yer: 'paket', ikon: 'yildiz', ad: ['Uzay paketi', 'Space pack'], acik: ['yörünge, karadelik, gezgin…', 'orbit, blackhole, rover…'], fiyat: [{ murekkep: 120 }], sv: [4] },
+    { id: 'mutfak', grup: 'paket', yer: 'paket', ikon: 'alev', ad: ['Mutfak paketi', 'Kitchen pack'], acik: ['mantı, oklava, künefe…', 'dumpling, ladle, teapot…'], fiyat: [{ altin: 5 }], sv: [5] },
+    { id: 'bahce', grup: 'murekkep', yer: 'murekkep', pal: MUREKKEP.bahce, renk: ikiRenk(MUREKKEP.bahce), ad: ['Bahçe', 'Garden'], acik: ['Yaprak yeşili ve portakal.', 'Leaf green and orange.'], fiyat: [{ murekkep: 60 }], sv: [2] },
+    { id: 'uzum', grup: 'murekkep', yer: 'murekkep', pal: MUREKKEP.uzum, renk: ikiRenk(MUREKKEP.uzum), ad: ['Üzüm', 'Grape'], acik: ['Mor ve kehribar.', 'Purple and amber.'], fiyat: [{ murekkep: 110 }], sv: [4] },
+    { id: 'gazete', grup: 'murekkep', yer: 'murekkep', pal: MUREKKEP.gazete, renk: ikiRenk(MUREKKEP.gazete), ad: ['Gazete', 'Newspaper'], acik: ['Kurşun grisi ve manşet kırmızısı.', 'Lead grey and headline red.'], fiyat: [{ murekkep: 160, altin: 1 }], sv: [6] },
+    { id: 'nane', grup: 'kagit', yer: 'kagit', kagit: ['#ecf4e6', '#d6e5cc', '#bccdb2'], renk: '#d6e5cc', ad: ['Nane kâğıdı', 'Mint paper'], acik: ['Gözü dinlendirir.', 'Easy on the eyes.'], fiyat: [{ murekkep: 50 }], sv: [1] },
+    { id: 'gok', grup: 'kagit', yer: 'kagit', kagit: ['#e9f1f8', '#cfdeec', '#b3c4d4'], renk: '#cfdeec', ad: ['Mektup kâğıdı', 'Airmail paper'], acik: ['Uçakla gelmiş gibi mavi.', 'Blue as if it came by air.'], fiyat: [{ murekkep: 90 }], sv: [3] },
+    { id: 'gul', grup: 'kagit', yer: 'kagit', kagit: ['#fbeae4', '#efd5cb', '#d8b9ae'], renk: '#efd5cb', ad: ['Gül kâğıdı', 'Rose paper'], acik: ['Eski defterlerin arka sayfası.', 'The last page of an old notebook.'], fiyat: [{ murekkep: 130 }], sv: [5] },
+    { id: 'dolma', grup: 'uc', yer: 'uc', ikon: 'firca', ad: ['Dolma kalem', 'Fountain pen'], acik: ['Namlunun yerine kalem ucu.', 'A nib instead of the barrel.'], fiyat: [{ murekkep: 100 }], sv: [3] },
+    { id: 'altin', grup: 'uc', yer: 'uc', ikon: 'yildiz', ad: ['Altın uç', 'Golden nib'], acik: ['Son atasözünü bitirenin kalemi.', 'The pen of those who finished the last proverb.'], fiyat: [{ altin: 6 }], sv: [6], kosul: () => save.seferBitti > 0 ? null : ['Önce seferi bitir', 'Finish the campaign first'] },
+  ],
+  kayit: () => save.market, kaydet: persist, xp: () => save.basilan, cuzdan: () => ({ murekkep: save.murekkep, altin: save.altin }), ode: f => { save.murekkep -= f.murekkep || 0; save.altin -= f.altin || 0; },
+  ses: t => { Audio.init(); if (t === 'al') Audio.pick(); else Audio.ui(); }, degisti: gorunumKur, acildi: () => { app.menuTyped = ''; inputBox.blur(); }, kapandi: () => { if (!dokunmatik) focusInput(); },
+});
+
 // ------------------------------------------------------------------ gelistirici: demo oyuncu ve sahneler
 // ?demo=60 -> dakikada ~60 kelime hizinda, gercek key() yolundan yazan oyuncu (ekran goruntusu ve olcum icin)
 let demo = null;
@@ -1547,9 +1633,10 @@ if (params.has('ileri')) {         // ?ileri=12 -> acilista 12 sn ileri sar (ekr
   for (let i = 0; i < n; i++) update(1 / 60);
 }
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Work With Sounds / Konrad Gutkowski · Typewriter · commons.wikimedia.org · CC BY 4.0', 'Work With Sounds / Technical Museum of Slovenia · Printing machine Tiegel · commons.wikimedia.org · CC BY 4.0', '_stubb · Typewriter ding · freesound.org · CC0', 'ci · 400 Sounds Pack · ci.itch.io · CC0', 'Mak · Camera Sounds Pack · makvocc.itch.io · CC0', 'Kenney · Splat Pack · kenney-assets.itch.io · CC0'], menude: () => !Sahne.acik && (app.screen === 'menu' || app.screen === 'ayar'),
-  paylas: () => !Sahne.acik && app.screen === 'son' && app.endInfo ? shareString() : '' });
+Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Work With Sounds / Konrad Gutkowski · Typewriter · commons.wikimedia.org · CC BY 4.0', 'Work With Sounds / Technical Museum of Slovenia · Printing machine Tiegel · commons.wikimedia.org · CC BY 4.0', '_stubb · Typewriter ding · freesound.org · CC0', 'ci · 400 Sounds Pack · ci.itch.io · CC0', 'Mak · Camera Sounds Pack · makvocc.itch.io · CC0', 'Kenney · Splat Pack · kenney-assets.itch.io · CC0'], menude: () => !Sahne.acik && !Market.acik && (app.screen === 'menu' || app.screen === 'ayar'),
+  paylas: () => !Sahne.acik && !Market.acik && app.screen === 'son' && app.endInfo ? shareString() : '' });
 Ortak.degisti = () => { app.menuTyped = ''; app.menuSel = 0; };
+gorunumKur();
 requestAnimationFrame(frame);
 focusInput();
 window.addEventListener('focus', focusInput);

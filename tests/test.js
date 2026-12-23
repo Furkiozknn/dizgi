@@ -262,5 +262,22 @@ test('dokunmatik_duz_harf', () => {
   for (const c of 'cig') g.key(c); ok(sec === 'x', 'secim duz harfle');
 });
 
+test('market_donanimi', () => {
+  const sade = new D.Game({ seed: 5 }), g = new D.Game({ seed: 5, ek: { can: 2, yavas: 0.12, silgi: 2, roket: 1, kum: 1, yedek: 1 } }); sade.start(); g.start();
+  ok(sade.lives === 3 && g.lives === 5 && g.rockets === 1 && sade.rockets === 0, 'can ya da roket'); ok(Math.abs(g.speedMul() - 0.88) < 1e-9 && sade.speedMul() === 1, 'hiz');
+  g.targets.length = 0; const t = g.spawn('normal'); t.y = 200; g.combo = 9; g.key('9'); g.key('9'); ok(g.combo === 9, 'silgi seriyi korumadi'); g.key('9'); ok(g.combo === 0, 'silgi bitmedi');
+  ok(g.kumSaati() && !g.kumSaati(), 'kum saati bir kez'); const y = t.y, n = g.targets.length; for (let i = 0; i < 60 * 4; i++) g.update(1 / 60); ok(t.y === y && g.targets.length === n, 'kelimeler durmadi');
+  for (let i = 0; i < 60 * 2; i++) g.update(1 / 60); ok(t.y > y, 'sure bitince yurumedi');
+  ok(g.rocket() && g.drain().some(e => e.t === 'ekroket'), 'roket olayi');
+  g.lives = 1; const u = g.spawn('normal'); g.hurt(u); ok(g.state === 'wave' && g.lives === 1 && g.targets.length === 0 && g.yedek === 0, 'yedek sayfa'); g.hurt(g.spawn('normal')); ok(g.state === 'over', 'ikinci kez dirildi');
+});
+test('son_kelimeyle_kaybedince_galibiyet_sayilmaz', () => {
+  const g = new D.Game({ seed: 8 }); g.start(10); g.boss.y = 640; g.update(1 / 60); ok(g.state === 'over' && !g.stats().won, 'patrona yenilmek kazandi sayildi: ' + g.state);
+  const h = new D.Game({ seed: 8 }); h.start(1); h.queue.length = 0; h.lives = 1; const t = h.spawn('normal'); t.x = D.PLAYER.x; t.y = D.PLAYER.y - 10; h.update(1 / 60); ok(h.state === 'over', 'son canda dalga bitti sayildi: ' + h.state);
+});
+test('yedek_sayfa_patronda_da_tutar', () => {
+  const g = new D.Game({ seed: 8, ek: { yedek: 1 } }); g.start(10); const b = g.boss; b.y = 640; g.update(1 / 60); ok(g.state === 'wave' && g.boss === b && b.y < 120, 'patron geri donmedi'); b.y = 640; g.update(1 / 60); ok(g.state === 'over', 'bitmedi');
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);

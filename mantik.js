@@ -282,12 +282,16 @@ class Game {
     this.used = new Set();
     this.link = null;          // kelime zinciri: son biten kelimenin son harfi (ğ → g)
     this.chain = 0; this.bestChain = 0; this.linkPos = null;
+    // market donanımı: yalnız görünüm tarafı verirse (sefer ve sonsuz); günlük, düello ve eşlide boştur
+    const ek = opts.ek || {};
+    this.lives += ek.can | 0; this.ekYavas = ek.yavas || 0; this.silgi = ek.silgi | 0;
+    this.rockets = this.ekRoket = ek.roket | 0; this.kum = ek.kum | 0; this.yedek = ek.yedek | 0; this.donuk = 0;
   }
 
   // --- metin yardimcilari
   norm(s) { return this.ascii ? fold(s) : s; }
   soz(u) { return this.norm(this.en ? u.en : u.word); }   // güçlendirmenin yazılacak kelimesi
-  speedMul() { return Math.pow(0.88, this.upgrades.sakin || 0) * (this.relaxed ? RELAX_SPEED : 1); }
+  speedMul() { return Math.pow(0.88, this.upgrades.sakin || 0) * (1 - this.ekYavas) * (this.relaxed ? RELAX_SPEED : 1); }
   mult() { return 1 + Math.min(4, Math.floor(this.combo / (this.upgrades.ritim ? 10 : 15))); }
 
   // zincir kurulabilsin diye yeni kelimelerin bir kısmı ekrandaki bir kelimenin son harfiyle başlar
@@ -336,7 +340,7 @@ class Game {
     this.spawnT = 1.8;         // dalga basligi okunurken ekran bos kalsin
     this.waveMisses = 0;
     this.waveTime = 0;
-    this.forgive = this.upgrades.kalkan ? 1 : 0;
+    this.forgive = (this.upgrades.kalkan ? 1 : 0) + this.silgi;
     for (let i = 0; i < this.spec.count; i++) this.queue.push(this.pickKind(this.spec.kinds));
     if (this.spec.boss) this.spawnBoss();
     this.events.push({ t: 'wave', n, intro: this.spec.intro, boss: !!this.spec.boss });
@@ -372,6 +376,7 @@ class Game {
     this.time += dt;
     if (this.state !== 'wave') return;
     this.activeTime += dt;
+    if (this.donuk > 0) { this.donuk = Math.max(0, this.donuk - dt); return; }   // kum saati: kelimeler durur, yazmak sürer
     // dogma
     this.spawnT -= dt;
     // ekran bosaldiysa siradakini bekletme: hizli yazan bos beklemesin
@@ -400,6 +405,7 @@ class Game {
       t.x = Math.max(40, Math.min(W - 40, t.x));
       if (d < HURT_DIST || (t.kind === 'patron' && t.y > PLAYER.y - 120)) this.hurt(t);
     }
+    if (this.state !== 'wave') return;   // oyun bu karede bittiyse dalga da bitmiş sayılmasın (kayıp, galibiyete dönüyordu)
     this.separate(dt);
     // dalga bitti mi
     if (!this.queue.length && !this.boss && this.targets.length === 0) this.endWave();
@@ -427,6 +433,11 @@ class Game {
   }
 
   hurt(t) {
+    if (this.yedek > 0 && (t === this.boss || this.lives <= 1)) {   // yedek sayfa: bir kez, sayfa temizlenir ve bir canla sürer
+      this.yedek--; this.lives = 1; this.combo = 0; this.link = null; this.chain = 0; this.lock = null;
+      this.targets.slice().forEach(x => { if (x !== this.boss) this.remove(x); }); if (this.boss) this.boss.y = 96;
+      this.events.push({ t: 'yedek', x: t.x, y: t.y }); return;
+    }
     this.remove(t);
     if (t === this.boss) { this.boss = null; this.targets.slice().forEach(x => this.remove(x)); this.lives = 0; }
     else this.lives -= 1;
@@ -575,11 +586,16 @@ class Game {
     this.events.push({ t: 'kill', id: z.id, x: z.x, y: z.y, text: z.display, kind: z.kind, chain: true, from: { x: t.x, y: t.y } });
   }
 
+  kumSaati() {
+    if (this.state !== 'wave' || this.kum <= 0 || this.donuk > 0) return false;
+    this.kum--; this.donuk = 5; this.events.push({ t: 'kum' }); return true;
+  }
+
   rocket() {
     if (this.state !== 'wave' || this.rockets <= 0) return false;
     const list = this.targets.filter(t => t.kind !== 'patron').sort((a, b) => b.y - a.y).slice(0, 3);
     if (!list.length) return false;
-    this.rockets -= 1;
+    this.rockets -= 1; if (this.ekRoket > 0) { this.ekRoket--; this.events.push({ t: 'ekroket' }); }
     for (const t of list) {
       this.remove(t);
       this.words += 1;

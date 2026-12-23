@@ -33,6 +33,17 @@ Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'
 - **Düello:** iki kişi sırayla, aynı dalgalar; sonuçlar yan yana.
 - **Eşli:** iki kişi tek klavyede; sol yarı 1. oyuncu, sağ yarı 2. oyuncu. Her kelime birlikte yazılır, can ve seri ortaktır.
 
+## Market
+
+Menüde ya da oyun sonunda "market" yazınca açılır. Gerçek parayla satış yoktur.
+
+- **Mürekkep**: her kelime 1, sekiz harf ve üstü 2, biten her dalga 3 mürekkep verir.
+- **Altın harf**: 3. dalgadan sonra hatasız biten dalga 1, patron 2 altın harf verir. Kendi listenle yalnız mürekkep kazanılır, düelloda kazanç yoktur.
+- **Usta derecesi**: kazanılan toplam mürekkeple yükselir; ürünler belli derecelerde açılır.
+- Baskı makinesi (Gevşek yay, Silgi, Kalın kâğıt), harf çekmecesi (Mürekkep roketi, Kum saati, Yedek sayfa; oyun başına birer tane, stok sınırlı), kelime paketleri (deniz, uzay, mutfak), mürekkep renkleri, kâğıtlar ve kalem uçları.
+- Altın uç seferi bitirmiş olmayı ister.
+- Makine ve çekmece yalnız sefer ve sonsuzda çalışır; günlük, düello ve eşlide herkes eşittir.
+
 ## Özellikler
 
 - Beş hedef türü: normal, hızlı, kalkanlı, ters yazılmış, patron
@@ -65,6 +76,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.12.0`: oyun içi market: mürekkep ve altın harfle baskı makinesi, kum saati, yedek sayfa, kelime paketleri, mürekkep renkleri, kâğıtlar ve kalem uçları; seviye, stok ve başarı kilitleriyle. Patrona yenilince galibiyet yazması düzeldi.
 - `v0.11.0`: patlayan kelimeler kâğıda gerçek mürekkep sıçraması bırakır.
 - `v0.10.0`: gerçek kayıt sesler: harfler daktilo tuşu, biten kelime baskı makinesi, yeni dalga satır zili, kaçan kelime yırtılan kâğıt sesi çıkarır.
 - `v0.9.0`: kısa ara sahneler: kelimelerin döküldüğü boş sayfa, ters basılan kelimeler, atasözü patronu ve seferin iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
