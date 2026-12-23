@@ -36,6 +36,7 @@ Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'
 ## Market
 
 Menüde ya da oyun sonunda "market" yazınca açılır. Gerçek parayla satış yoktur.
+Ürünler standart, nadir, altın ve efsane diye ayrılır; efsane parayla alınmaz, yalnız oyundaki bir başarıyla açılır.
 
 - **Mürekkep**: her kelime 1, sekiz harf ve üstü 2, biten her dalga 3 mürekkep verir.
 - **Altın harf**: 3. dalgadan sonra hatasız biten dalga 1, patron 2 altın harf verir. Kendi listenle yalnız mürekkep kazanılır, düelloda kazanç yoktur.
@@ -76,6 +77,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.13.0`: market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Altın uç artık parayla değil, seferi bitirince açılır.
 - `v0.12.0`: oyun içi market: mürekkep ve altın harfle baskı makinesi, kum saati, yedek sayfa, kelime paketleri, mürekkep renkleri, kâğıtlar ve kalem uçları; seviye, stok ve başarı kilitleriyle. Patrona yenilince galibiyet yazması düzeldi.
 - `v0.11.0`: patlayan kelimeler kâğıda gerçek mürekkep sıçraması bırakır.
 - `v0.10.0`: gerçek kayıt sesler: harfler daktilo tuşu, biten kelime baskı makinesi, yeni dalga satır zili, kaçan kelime yırtılan kâğıt sesi çıkarır.

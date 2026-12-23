@@ -95,6 +95,7 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## Market
 - Kurallar ve ekran `market.js` (yedi web oyununda aynı dosya, asıl testi `yaris/test/market.test.mjs`). Ürünler ve cüzdan oyunun kendi kodunda, `market` başlığı altında.
+- Kademe: üründe `kd` (yoksa standart, `n` nadir, `a` altın, `e` efsane). Efsanenin fiyatı `[{}]`, koşulu `kosul()`.
 - `save.murekkep`, `save.basilan` (toplam, seviye buradan), `save.altin`, `save.seferBitti`, `save.market`. Eski kayıt rekorlarına göre bir kez mürekkep ve altın harf alır.
 - Donanım `D.Game` seçeneği `ek` ile gider; verilmezse kurallar eskisiyle aynıdır. Kum saati Tab tuşu ya da ekrandaki düğme.
 - Paket kelimeleri ortak listeye altı kez eklenir, günlükte kullanılmaz. Renkler `gorunumKur` ile yerinde değişir; yeni renklerin kontrastı ölçüldü (en az 4,3:1).
@@ -103,3 +104,6 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## v0.12.0 (23.12.2026)
 - Oyun içi market: mürekkep ve altın harfle baskı makinesi, kum saati, yedek sayfa, kelime paketleri, mürekkep renkleri, kâğıtlar ve kalem uçları; seviye, stok ve başarı kilitleriyle. Patrona yenilince galibiyet yazması düzeldi.
+
+## v0.13.0 (23.12.2026)
+- Market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Altın uç artık parayla değil, seferi bitirince açılır.
