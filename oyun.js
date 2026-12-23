@@ -124,6 +124,8 @@ const Audio = (() => {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     apply();
+    // mekanik tıkırtılar: Mak, Camera Sounds Pack (bkz. ses/KAYNAK.txt); açılamazsa üretilen tık çalar
+    for (const k of ['tik1', 'tik2', 'tik3', 'tik4', 'dalga']) fetch('ses/' + k + '.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { kayit[k] = b; }).catch(() => { });
     // müzik: Abstraction (CC0), bkz. muzik/KAYNAK.txt; dosya açılamazsa eski üretilen döngü çalar
     fetch('muzik/matbaa.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => {
       trkG = ac.createGain(); trkG.gain.value = 0.7; trkG.connect(mus);
@@ -157,6 +159,12 @@ const Audio = (() => {
     o.connect(g); g.connect(out || sfx);
     o.start(t); o.stop(t + dur + 0.05);
   }
+  const kayit = {}; let sonTik = 0;
+  function kayitCal(ad, t, v, hiz) {
+    const b = kayit[ad]; if (!b) return false;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = hiz; g.gain.value = v;
+    s.connect(g); g.connect(sfx); s.start(t); return true;
+  }
   const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
   function semis(n) { return Math.pow(2, n / 12); }
   return {
@@ -164,8 +172,11 @@ const Audio = (() => {
     get ready() { return !!ac; },
     key(i, combo) {           // her tusta net bir tik
       if (!ac) return; const t = ac.currentTime;
-      noise(t, 0.028, 3600 + Math.random() * 600, 1.4, 0.55);
-      noise(t, 0.012, 9000, 0.8, 0.18, 'highpass');
+      sonTik = (sonTik + 1 + (Math.random() * 3 | 0)) % 4;   // aynı tık art arda gelmez
+      if (!kayitCal('tik' + (sonTik + 1), t, 0.5, 0.95 + Math.random() * 0.2)) {
+        noise(t, 0.028, 3600 + Math.random() * 600, 1.4, 0.55);
+        noise(t, 0.012, 9000, 0.8, 0.18, 'highpass');
+      }
       tone(t, 'sine', 1500 * semis(Math.min(i, 12) * 0.5) * (1 + Math.min(combo, 60) / 400), 1400, 0.025, 0.06);
     },
     miss() {
@@ -195,6 +206,7 @@ const Audio = (() => {
     },
     wave() {
       if (!ac) return; const t = ac.currentTime;
+      kayitCal('dalga', t, 0.35, 1);
       tone(t, 'triangle', 392, 392, 0.14, 0.09); tone(t + 0.13, 'triangle', 587, 587, 0.22, 0.09);
     },
     pick() {
@@ -1381,7 +1393,7 @@ if (params.has('ileri')) {         // ?ileri=12 -> acilista 12 sn ileri sar (ekr
   for (let i = 0; i < n; i++) update(1 / 60);
 }
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', menude: () => app.screen === 'menu' || app.screen === 'ayar',
+Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Mak · Camera Sounds Pack · makvocc.itch.io · CC0'], menude: () => app.screen === 'menu' || app.screen === 'ayar',
   paylas: () => app.screen === 'son' && app.endInfo ? shareString() : '' });
 Ortak.degisti = () => { app.menuTyped = ''; app.menuSel = 0; };
 requestAnimationFrame(frame);

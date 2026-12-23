@@ -1,0 +1,3 @@
+tik1, tik2 ("Flash_In", "Flash_Out"), tik3 ("LCD_Close"), tik4 ("Camera_Shot_DSLR"), dalga ("Tape_In") (.ogg): Mak; kısaltıldı
+Paket: Camera Sounds Pack, https://makvocc.itch.io/camera-sounds-pack
+Lisans: CC0 (kamu malı)

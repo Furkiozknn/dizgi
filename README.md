@@ -40,7 +40,7 @@ Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'
 - Seri çarpanı, rekorlar, rahat tempo ayarı
 - Türkçe büyük/küçük harf kuralları (i/İ, ı/I)
 - 690 kelimelik havuz
-- Görseller ve ses efektleri kodla üretilir; tek hazır varlık müzik (CC0). Bağımlılık yok
+- Görseller ve ses efektlerinin çoğu kodla üretilir; müzik, tuş ve dalga sesleri hazır (CC0). Bağımlılık yok
 - Reklam ve satın alma yok
 
 ## Yerelde çalıştırma
@@ -65,6 +65,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.8.0`: harflerde mekanik tıkırtı, yeni dalga sesi. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 - `v0.7.2`: tablette hızlı yazınca harf kaybolmaz; dokunmatikte ı ğ ü ş ö ç yerine düz harf de geçer; Bırak, Roket ve Duraklat düğmeleri topu örtmez. Android geri tuşu oyunu duraklatır, sayfadan çıkarmaz; duraklatınca dil ve ses düğmeleri skoru örtmez, menüde sürüm yazar.
 - `v0.7.1`: telefonda ilk ipucu ekran düğmelerinin arkasında kalmıyor.
 - `v0.7.0`: kendi kelime listen: Ayarlar'dan yaz, yapıştır ya da dosyadan al; liste yalnız cihazında kalır, günlük oyun herkese aynı kalır.
@@ -82,3 +83,5 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 Kod MIT. Bkz. [LICENSE](LICENSE).
 
 Müzik: "Sketchbook 2024-09-25", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.
+
+Tuş ve dalga sesleri: Mak, [Camera Sounds Pack](https://makvocc.itch.io/camera-sounds-pack), CC0. Ayrıntı: `ses/KAYNAK.txt`.
