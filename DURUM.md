@@ -122,3 +122,13 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## v0.15.0 (23.12.2026)
 - Ana menüde en üstte tek büyük Oyna düğmesi var, öteki kipler ve ayarlar altında daha sakin durur; oyna yazmak da sefer yazmak da başlatır. Can giden dalga artık hatasız sayılmaz. Markette ürün alınca düğme yerinden oynamaz.
+
+## Sonraki güncelleme (liste, 24.12.2026)
+
+23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
+
+- Telefon, dik (360 geniş): ekran tuşları 25 piksel; gerçek parmakla denenmeli.
+- İlk kısa tur 4-6 mürekkep, en ucuz ürün 40. Market ilk açılışta 17 karttan 15'i kilitli ve kırmızı yazılı: sönük gri olsun, uzak kademeler "sonra" başlığında toplansın.
+- Seri, zincir ve topun altındaki pembe yay ilk göründüğünde tek cümleyle anlatılsın.
+- Hatasız dalgada tempo ustaya uysun; ilk dalgada ekranda 2-3 kelime olsun.
+- Altın kâğıda desen; "koleksiyon x/17" sayacı.
