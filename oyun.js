@@ -125,8 +125,8 @@ const Audio = (() => {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     apply();
-    // mekanik tıkırtılar: Mak, Camera Sounds Pack (bkz. ses/KAYNAK.txt); açılamazsa üretilen tık çalar
-    for (const k of ['tik1', 'tik2', 'tik3', 'tik4', 'dalga']) fetch('ses/' + k + '.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { kayit[k] = b; }).catch(() => { });
+    // daktilo, satır zili, baskı makinesi ve kâğıt kayıtları (bkz. ses/KAYNAK.txt); açılamazsa üretilen sesler çalar
+    for (const k of ['tus1', 'tus2', 'tus3', 'tus4', 'tus5', 'tus6', 'zil', 'baski1', 'baski2', 'yirtik', 'dalga']) fetch('ses/' + k + '.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { kayit[k] = b; }).catch(() => { });
     // müzik: Abstraction (CC0), bkz. muzik/KAYNAK.txt; dosya açılamazsa eski üretilen döngü çalar
     fetch('muzik/matbaa.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => {
       trkG = ac.createGain(); trkG.gain.value = 0.7; trkG.connect(mus);
@@ -173,8 +173,8 @@ const Audio = (() => {
     get ready() { return !!ac; },
     key(i, combo) {           // her tusta net bir tik
       if (!ac) return; const t = ac.currentTime;
-      sonTik = (sonTik + 1 + (Math.random() * 3 | 0)) % 4;   // aynı tık art arda gelmez
-      if (!kayitCal('tik' + (sonTik + 1), t, 0.5, 0.95 + Math.random() * 0.2)) {
+      sonTik = (sonTik + 1 + (Math.random() * 5 | 0)) % 6;   // aynı tuş art arda gelmez
+      if (!kayitCal('tus' + (sonTik + 1), t, 0.6, 0.95 + Math.random() * 0.2)) {
         noise(t, 0.028, 3600 + Math.random() * 600, 1.4, 0.55);
         noise(t, 0.012, 9000, 0.8, 0.18, 'highpass');
       }
@@ -188,7 +188,8 @@ const Audio = (() => {
     lock() { if (!ac) return; tone(ac.currentTime, 'triangle', 1200, 1800, 0.035, 0.05); },
     kill(len, combo) {
       if (!ac) return; const t = ac.currentTime;
-      const f = noise(t, 0.22, 3800, 0.7, 0.5, 'lowpass');
+      const k = kayitCal('baski' + (Math.random() < 0.5 ? 1 : 2), t, 0.42, 1.15 + Math.random() * 0.2);   // kelime bitince baskı iner
+      const f = noise(t, 0.22, 3800, 0.7, k ? 0.2 : 0.5, 'lowpass');
       f.frequency.exponentialRampToValueAtTime(300, t + 0.2);
       tone(t, 'sine', 160, 55, 0.16, 0.45);
       const base = 523 * semis(PENTA[Math.min(7, Math.floor(combo / 8))]);
@@ -203,11 +204,11 @@ const Audio = (() => {
     hurt() {
       if (!ac) return; const t = ac.currentTime;
       tone(t, 'sine', 110, 40, 0.35, 0.6);
-      noise(t, 0.3, 700, 0.6, 0.4, 'lowpass');
+      noise(t, 0.3, 700, 0.6, kayitCal('yirtik', t, 0.7, 0.95 + Math.random() * 0.1) ? 0.22 : 0.4, 'lowpass');
     },
     wave() {
       if (!ac) return; const t = ac.currentTime;
-      kayitCal('dalga', t, 0.35, 1);
+      kayitCal('dalga', t, 0.35, 1); kayitCal('zil', t + 0.1, 0.5, 1);
       tone(t, 'triangle', 392, 392, 0.14, 0.09); tone(t + 0.13, 'triangle', 587, 587, 0.22, 0.09);
     },
     pick() {
@@ -216,7 +217,7 @@ const Audio = (() => {
     },
     boss() {
       if (!ac) return; const t = ac.currentTime;
-      tone(t, 'sine', 90, 30, 0.8, 0.7);
+      tone(t, 'sine', 90, 30, 0.8, 0.7); kayitCal('baski1', t, 0.55, 0.6);
       const f = noise(t, 0.7, 5000, 0.5, 0.6, 'lowpass'); f.frequency.exponentialRampToValueAtTime(200, t + 0.7);
       [0, 4, 7, 11, 14].forEach((s, i) => tone(t + 0.1 + i * 0.07, 'triangle', 392 * semis(s), 392 * semis(s), 0.3, 0.06));
     },
@@ -1546,7 +1547,7 @@ if (params.has('ileri')) {         // ?ileri=12 -> acilista 12 sn ileri sar (ekr
   for (let i = 0; i < n; i++) update(1 / 60);
 }
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Mak · Camera Sounds Pack · makvocc.itch.io · CC0'], menude: () => !Sahne.acik && (app.screen === 'menu' || app.screen === 'ayar'),
+Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Work With Sounds / Konrad Gutkowski · Typewriter · commons.wikimedia.org · CC BY 4.0', 'Work With Sounds / Technical Museum of Slovenia · Printing machine Tiegel · commons.wikimedia.org · CC BY 4.0', '_stubb · Typewriter ding · freesound.org · CC0', 'ci · 400 Sounds Pack · ci.itch.io · CC0', 'Mak · Camera Sounds Pack · makvocc.itch.io · CC0'], menude: () => !Sahne.acik && (app.screen === 'menu' || app.screen === 'ayar'),
   paylas: () => !Sahne.acik && app.screen === 'son' && app.endInfo ? shareString() : '' });
 Ortak.degisti = () => { app.menuTyped = ''; app.menuSel = 0; };
 requestAnimationFrame(frame);

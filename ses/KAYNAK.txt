@@ -1,3 +1,9 @@
-tik1, tik2 ("Flash_In", "Flash_Out"), tik3 ("LCD_Close"), tik4 ("Camera_Shot_DSLR"), dalga ("Tape_In") (.ogg): Mak; kısaltıldı
-Paket: Camera Sounds Pack, https://makvocc.itch.io/camera-sounds-pack
-Lisans: CC0 (kamu malı)
+tus1-tus6 (.ogg): daktilo tuşları, "WWS Typewriter", Work With Sounds / Konrad Gutkowski, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:WWS_Typewriter.ogg
+baski1, baski2 (.ogg): baskı makinesi, "WWS PrintingmachineTiegel", Work With Sounds / Technical Museum of Slovenia, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:WWS_PrintingmachineTiegel.ogg
+  (ikisi de https://creativecommons.org/licenses/by/4.0/; tek tek vuruşlar kesildi, ses düzeyi ayarlandı)
+zil.ogg: daktilo satır zili, _stubb, CC0; yarı hızda
+  https://commons.wikimedia.org/wiki/File:406243_stubb_typewriter-ding-near-mono.wav
+yirtik.ogg: "paper_tear_1", ci, 400 Sounds Pack, CC0. https://ci.itch.io/400-sounds-pack
+dalga.ogg: "Tape_In", Mak, Camera Sounds Pack, CC0. https://makvocc.itch.io/camera-sounds-pack

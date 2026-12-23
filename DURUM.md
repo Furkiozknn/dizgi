@@ -83,3 +83,6 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## v0.9.0 (23.12.2026)
 - Kısa ara sahneler: kelimelerin döküldüğü boş sayfa, ters basılan kelimeler, atasözü patronu ve seferin iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
+
+## v0.10.0 (23.12.2026)
+- Gerçek kayıt sesler: harfler daktilo tuşu, biten kelime baskı makinesi, yeni dalga satır zili, kaçan kelime yırtılan kâğıt sesi çıkarır.

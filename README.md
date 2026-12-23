@@ -40,7 +40,7 @@ Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler yoksa Ayarlar'
 - Seri çarpanı, rekorlar, rahat tempo ayarı
 - Türkçe büyük/küçük harf kuralları (i/İ, ı/I)
 - 690 kelimelik havuz
-- Görseller ve ses efektlerinin çoğu kodla üretilir; müzik, tuş ve dalga sesleri hazır (CC0). Bağımlılık yok
+- Görseller ve ses efektlerinin çoğu kodla üretilir; müzik, daktilo, baskı ve kâğıt sesleri hazır kayıt (CC0 ve CC BY 4.0). Bağımlılık yok
 - Reklam ve satın alma yok
 
 ## Yerelde çalıştırma
@@ -65,6 +65,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.10.0`: gerçek kayıt sesler: harfler daktilo tuşu, biten kelime baskı makinesi, yeni dalga satır zili, kaçan kelime yırtılan kâğıt sesi çıkarır.
 - `v0.9.0`: kısa ara sahneler: kelimelerin döküldüğü boş sayfa, ters basılan kelimeler, atasözü patronu ve seferin iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.8.0`: harflerde mekanik tıkırtı, yeni dalga sesi. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 - `v0.7.2`: tablette hızlı yazınca harf kaybolmaz; dokunmatikte ı ğ ü ş ö ç yerine düz harf de geçer; Bırak, Roket ve Duraklat düğmeleri topu örtmez. Android geri tuşu oyunu duraklatır, sayfadan çıkarmaz; duraklatınca dil ve ses düğmeleri skoru örtmez, menüde sürüm yazar.
@@ -85,4 +86,4 @@ Kod MIT. Bkz. [LICENSE](LICENSE).
 
 Müzik: "Sketchbook 2024-09-25", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.
 
-Tuş ve dalga sesleri: Mak, [Camera Sounds Pack](https://makvocc.itch.io/camera-sounds-pack), CC0. Ayrıntı: `ses/KAYNAK.txt`.
+Daktilo ve baskı makinesi sesleri: Work With Sounds ([Konrad Gutkowski](https://commons.wikimedia.org/wiki/File:WWS_Typewriter.ogg) ve [Technical Museum of Slovenia](https://commons.wikimedia.org/wiki/File:WWS_PrintingmachineTiegel.ogg)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), kesilerek kullanıldı. Satır zili: _stubb, kâğıt: ci, [400 Sounds Pack](https://ci.itch.io/400-sounds-pack), dalga: Mak, [Camera Sounds Pack](https://makvocc.itch.io/camera-sounds-pack), CC0. Ayrıntı: `ses/KAYNAK.txt`.
