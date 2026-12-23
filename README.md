@@ -65,6 +65,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.9.0`: kısa ara sahneler: kelimelerin döküldüğü boş sayfa, ters basılan kelimeler, atasözü patronu ve seferin iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.8.0`: harflerde mekanik tıkırtı, yeni dalga sesi. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 - `v0.7.2`: tablette hızlı yazınca harf kaybolmaz; dokunmatikte ı ğ ü ş ö ç yerine düz harf de geçer; Bırak, Roket ve Duraklat düğmeleri topu örtmez. Android geri tuşu oyunu duraklatır, sayfadan çıkarmaz; duraklatınca dil ve ses düğmeleri skoru örtmez, menüde sürüm yazar.
 - `v0.7.1`: telefonda ilk ipucu ekran düğmelerinin arkasında kalmıyor.

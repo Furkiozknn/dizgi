@@ -40,7 +40,6 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 - Acemi için "çok rahat" kademesi.
 - Müziği kulakla denemek.
-- Kısa çerçeve hikâyesi.
 - Intel UHD'de, fiziksel klavyelerde ve mobilde deneme.
 
 ## v0.3.1 (2026-12-19): küçük ekran
@@ -77,3 +76,10 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## v0.8.0 (23.12.2026)
 - Harflerde mekanik tıkırtı, yeni dalga sesi. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
+
+## Ara sahneler (23.12.2026, yayınlanmadı)
+- `sahne.js` (ortak modül; bant, alt yazı, geçme) ve `oyun.js`deki "ara sahneler" bölümü. Giriş ilk sefer ya da sonsuzda bir kez (yeniden: menüde "hikâye"); 5. dalgadan (ters kelimeler) ve 10. dalgadan (patron) hemen önce birer kez geçiş; sefer her tamamlandığında ve sayfa ilk kez dolduğunda sonuç ekranından önce kapanış. Günlük, düello ve eşlide sahne yok. Kayıt `fo_sahne_dizgi_*`, deneme kancası `window.__sahne`.
+- Sahne kendi boş oyunuyla çizilir (`sahneAc`): puan, süre ve dalga donuk bekler. Sahneyi geçen harf oyuna yazılmaz.
+
+## v0.9.0 (23.12.2026)
+- Kısa ara sahneler: kelimelerin döküldüğü boş sayfa, ters basılan kelimeler, atasözü patronu ve seferin iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.

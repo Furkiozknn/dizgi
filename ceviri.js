@@ -154,6 +154,21 @@ window.CEVIRI = [
   ["Esc: menü", "Esc: menu"],
   ["yazılar büyür", "bigger text"],
   ["dokun: böyle oyna", "tap: play like this"],
+  ["Geç", "Skip"],
+  ["Hikâye", "Story"],
+  ["hikâye", "story"],
+  ["açılış sahnesini yeniden izle", "watch the opening again"],
+  ["Sayfa boştu. Sonra kelimeler dökülmeye başladı.", "The page was blank. Then words began to rain down."],
+  ["Ortada bir mürekkep topu, üç damla da canın var.", "You have one ink cannon and three drops of life."],
+  ["Her harf bir mermi. Kelime bitince dağılır.", "Every letter is a shot. Finish a word and it bursts."],
+  ["Onuncu dalgada koca bir atasözü bekliyor.", "On wave ten, a whole proverb is waiting."],
+  ["Kelimeler ters basılıyor. Sen yine düz yaz.", "Words are printing backwards. Type them forwards."],
+  ["Onuncu dalga: sayfaya koca bir atasözü indi.", "Wave ten: a huge proverb lands on the page."],
+  ["Harf harf sök. Topa değerse sayfa biter.", "Pick it apart. If it touches the cannon, it's over."],
+  ["Son harf de düştü, atasözü dağıldı.", "The last letter fell and the proverb came apart."],
+  ["Sonra her harf yerine oturdu: sefer tamam.", "Then every letter fell into place: campaign complete."],
+  ["Sayfa doldu: kelimeler üst üste yığıldı.", "The page is full: words piled up on words."],
+  ["Olsun. Altından tertemiz bir sayfa çıkar.", "Never mind. There is a clean page underneath."],
 ];
 // Parmakla oynanırken: [Türkçe metin, dokunmatikte Türkçesi, dokunmatikte İngilizcesi].
 window.DOKUNMA = [
