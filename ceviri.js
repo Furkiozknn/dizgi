@@ -39,7 +39,7 @@ window.CEVIRI = [
   ["Kum saati: kelimeler durdu", "Hourglass: the words stopped"],
   ["Yedek sayfa açıldı", "Spare page opened"],
   ["yaz · vur · dağıt", "type · hit · scatter"],
-  ["10 dalga, sonunda patron", "10 waves, a boss at the end"],
+  ["Sefer: 10 dalga, sonunda patron", "Campaign: 10 waves, a boss at the end"],
   ["dalgalar bitmez, hız artar", "endless waves, rising speed"],
   ["herkese aynı kelimeler", "same words for everyone"],
   ["iki kişi sırayla, aynı dalgalar", "two players in turns, same waves"],

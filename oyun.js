@@ -378,7 +378,7 @@ function startMode(mode) {
 
 // ------------------------------------------------------------------ menuler (yazarak secilir)
 const MENU = [
-  { id: 'sefer', word: 'sefer', en: 'campaign', desc: '10 dalga, sonunda patron' },
+  { id: 'sefer', word: 'oyna', en: 'play', es: ['sefer', 'campaign'], desc: 'Sefer: 10 dalga, sonunda patron' },   // es: bu adlar yazılınca da başlar
   { id: 'sonsuz', word: 'sonsuz', en: 'endless', desc: 'dalgalar bitmez, hız artar' },
   { id: 'gunluk', word: 'günlük', en: 'daily', desc: 'herkese aynı kelimeler' },
   { id: 'duello', word: 'düello', en: 'duel', desc: 'iki kişi sırayla, aynı dalgalar' },
@@ -399,15 +399,15 @@ const SETTINGS = [
 const duzle = s => D.fold(s).replace(/â/g, 'a');
 const soz = it => Ortak.en ? it.en : it.word;     // menüler yazarak seçildiği için kelime de dile göre değişir
 const ayarlar = () => Ortak.en ? SETTINGS.filter(s => s.id !== 'ascii') : SETTINGS;
+const adlari = it => [soz(it), ...(it.es || [])].map(duzle);
 function menuWord(it) { return save.settings.ascii ? D.fold(soz(it)) : soz(it); }
 function menuMatch(items, ch) {   // ortak "yazarak sec" mantigi; tamamlanan ogeyi doner
-  const norm = duzle;    // menude her iki yazim da gecerli
-  const want = app.menuTyped + duzle(D.trLower(ch));
-  const ok = items.filter(it => norm(soz(it)).startsWith(want));
+  const want = app.menuTyped + duzle(D.trLower(ch));    // menude her iki yazim da gecerli
+  const ok = items.filter(it => adlari(it).some(a => a.startsWith(want)));
   if (!ok.length) { app.menuTyped = ''; Audio.miss(); return null; }
   app.menuTyped = want;
   Audio.key(want.length, 0);
-  const full = ok.find(it => norm(soz(it)) === want);
+  const full = ok.find(it => adlari(it).includes(want));
   if (full) { app.menuTyped = ''; return full; }
   if (ok.length === 1) app.menuSel = items.indexOf(ok[0]);
   return null;
@@ -589,9 +589,9 @@ function handleEvents() {
       case 'upgrade': Audio.pick(); break;
       case 'choicehit': Audio.key(2, 0); break;
       case 'break': app.kazanc.m += 3; kazancYaz(); break;
-      case 'ekroket': Market.kullan('roket'); break;
-      case 'kum': Market.kullan('kum'); Audio.shield(); ringAt(P.x, P.y - 200, PAL.turkuaz, 620); toast('Kum saati: kelimeler durdu', 2.4); break;
-      case 'yedek': Market.kullan('yedek'); Audio.boss(); ringAt(e.x, e.y, PAL.sari, 500); sctx.clearRect(0, 0, W, H); app.flash = 0.2; toast('Yedek sayfa açıldı', 2.6); break;
+      case 'ekroket': Market.kullan('roket', true); break;
+      case 'kum': Market.kullan('kum', true); Audio.shield(); ringAt(P.x, P.y - 200, PAL.turkuaz, 620); toast('Kum saati: kelimeler durdu', 2.4); break;
+      case 'yedek': Market.kullan('yedek', true); Audio.boss(); ringAt(e.x, e.y, PAL.sari, 500); sctx.clearRect(0, 0, W, H); app.flash = 0.2; toast('Yedek sayfa açıldı', 2.6); break;
       case 'won': app.kazanc.m += 3; if (app.mode === 'sefer' && !DEV) save.seferBitti = (save.seferBitti || 0) + 1; onEnd(); break;
       case 'over': onEnd(); break;
     }
@@ -1206,38 +1206,39 @@ function drawTitle(y, size, x = W / 2) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 }
 
-function menuList(items, x0, y0, labelFn, descFn, step, hh) {
+function menuList(items, x0, y0, labelFn, descFn, step, hh, buyukH) {   // buyukH: ilk öğe tek büyük düğme olur, altındakiler sakin durur
   items.forEach((it, i) => {
-    const y = y0 + i * (step || 66);
+    const ana = buyukH && i === 0, y = y0 + i * (step || 66) + (buyukH && i ? buyukH + 14 - step : 0);
     const word = menuWord(it);
     const sel = i === app.menuSel;
-    const typedOk = app.menuTyped && duzle(soz(it)).startsWith(app.menuTyped);
-    const w = scale < 0.7 ? 700 : 520, h = hh || 54, x = x0 - w / 2;   // küçük ekranda büyüyen açıklama sığsın
-    card(x, y, w, h, { stroke: sel || typedOk ? PAL.pembe : PAL.murekkep, line: sel || typedOk ? 3 : 2, shade: sel ? DOT_PINK : DOT_BLUE });
-    ctx.font = font(28); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    let cx = x + 24;
+    const typedOk = app.menuTyped && adlari(it).some(a => a.startsWith(app.menuTyped));
+    const w = scale < 0.7 ? 700 : 520, h = ana ? buyukH : hh || 54, x = x0 - w / 2;   // küçük ekranda büyüyen açıklama sığsın
+    if (ana) card(x, y, w, h, { fill: PAL.pembe, stroke: PAL.murekkep, line: sel || typedOk ? 4 : 2 });
+    else card(x, y, w, h, { stroke: sel || typedOk ? PAL.pembe : buyukH ? SAKIN : PAL.murekkep, line: sel || typedOk ? 3 : buyukH ? 1.4 : 2, shade: sel ? DOT_PINK : buyukH ? 'transparent' : DOT_BLUE });
+    ctx.font = ana ? `900 38px ${TITLE_FONT}` : font(buyukH ? 22 : 28); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    let cx = x + 24; const harf = typedOk && duzle(soz(it)).startsWith(app.menuTyped) ? app.menuTyped.length : 0;
     for (let k = 0; k < word.length; k++) {
       const ch = word[k];
-      ctx.fillStyle = typedOk && k < app.menuTyped.length ? PAL.pembeYazi : PAL.murekkep;
+      ctx.fillStyle = k < harf ? (ana ? PAL.kart : PAL.pembeYazi) : PAL.murekkep;
       ctx.fillText(ch, cx, y + h / 2 + 1);
       cx += ctx.measureText(ch).width;
     }
-    ctx.font = font(17, 'normal'); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'right';
+    ctx.font = font(ana ? 18 : buyukH ? 16 : 17, ana ? 'bold' : 'normal'); ctx.fillStyle = ana ? PAL.murekkep : PAL.lacivert; ctx.textAlign = 'right';
     ctx.fillText(descFn(it), x + w - 22, y + h / 2 + 1);
     hitboxes.push({ x, y, w, h, fn: () => labelFn(it) });
   });
 }
 
 function drawMenu() {
-  drawTitle(132, 120);
+  drawTitle(126, 116);
   ctx.font = font(22); ctx.fillStyle = PAL.lacivert; ctx.textAlign = 'center';
-  ctx.fillText('yaz · vur · dağıt', W / 2, 214);
-  menuList(MENU, W / 2, 237, it => startMode(it.id), it => {
+  ctx.fillText('yaz · vur · dağıt', W / 2, 204);
+  menuList(MENU, W / 2, 228, it => startMode(it.id), it => {
     if (it.id === 'market') return `${save.murekkep} mürekkep · ${save.altin} altın harf`;
     if (it.id === 'gunluk') { const k = String(D.dailySeed(new Date())); return save.daily[k] ? `bugün: ${save.daily[k].score.toLocaleString('tr-TR')} puan` : it.desc; }
     if (save.best[rekorAdi(it.id)]) return `${it.desc} · rekor ${save.best[rekorAdi(it.id)].toLocaleString('tr-TR')}`;
     return it.desc;
-  }, 46, 41);
+  }, 40, 34, 74);
   ctx.font = font(16, 'normal'); ctx.fillStyle = PAL.soluk; ctx.textAlign = 'center';
   ctx.fillText('Seçmek için kelimeyi yaz, oklarla gezin ya da tıkla.', W / 2, 618);
   ctx.fillText(kendiListe() ? `Kendi listen açık: ${kendiListe().length} kelime (günlük hariç)` : Ortak.en ? 'English words, any keyboard' : save.settings.ascii ? 'Türkçe karaktersiz kelimeler açık' : 'Türkçe Q klavye: ç ğ ı ö ş ü ve İ/ı ayrımı geçerli', W / 2, 642);
@@ -1445,8 +1446,14 @@ function bolum(t, x, y, en, px, c, al, w) {   // satırlara bölünen yazı: kap
   ctx.font = yz(px, w); const l = []; let s = ''; for (const k of Ortak.T(t).split(' ')) { const d = s ? s + ' ' + k : k; if (s && olc(d) > en) { l.push(s); s = k; } else s = d; } if (s) l.push(s);
   l.forEach((q, i) => tYaz(q, x, y + px * 1.32 * i, yz(px, w), c, al || 'center')); return l.length * px * 1.32;
 }
+const SAKIN = 'rgba(31,33,64,.38)';
+function oynaKutu(x, y, w, h, ad, alt, f) {      // menünün tek büyük düğmesi
+  hitboxes.push({ x, y, w, h, fn: f, s: ad }); card(x, y, w, h, { fill: PAL.pembe, line: 2.5 });
+  tYaz(ad, x + w / 2, y + h * 0.38, byz(Math.min(38 * UB, h * 0.44)), PAL.murekkep, 'center'); tYaz(alt, x + w / 2, y + h * 0.75, yz(sigan(alt, Math.min(16 * UB, h * 0.2), w - 24, yz)), PAL.murekkep, 'center');
+}
 function kutu(x, y, w, h, ad, f, o) {
   o = o || {}; hitboxes.push({ x, y, w, h, fn: f, s: ad });
+  if (o.sakin) card(x, y, w, h, { stroke: SAKIN, line: 1.4, shade: 'transparent' }); else
   card(x, y, w, h, { stroke: o.ana ? PAL.pembe : PAL.murekkep, line: o.ana ? 3 : 2, shade: o.ana ? DOT_PINK : DOT_BLUE });
   const px = Math.min(22 * UB, h * 0.42), m = 14 * UB;
   if (!o.alt && !o.sag) return tYaz(ad, x + w / 2, y + h / 2 + 1, yz(sigan(ad, px, w - 16, yz)), PAL.murekkep, 'center');
@@ -1461,7 +1468,7 @@ function dizi(n, x, y, w, h, cols, enBoy, f) {
 const ic = () => ({ x: pay.l + 14 * UB, s: EW - pay.s - 18 * UB, u: pay.u + 10 * UB, a: EH - pay.a - 14 * UB, yan: EW > EH, orta: (pay.l + EW - pay.s) / 2 });
 
 function menuCiz() {
-  const k = ic(), l = MENU.filter(m => m.id !== 'esli'), alt = m => {   // eşli kip tek fiziksel klavye ister
+  const k = ic(), l = MENU.filter(m => m.id !== 'esli' && m.id !== 'sefer'), alt = m => {   // eşli kip tek fiziksel klavye ister
     if (m.id === 'market') return `${save.murekkep} mürekkep · ${save.altin} altın harf`;
     if (m.id === 'ayar') return kendiListe() ? `Kendi kelimelerin: ${kendiListe().length} kelime` : 'ses, müzik, kelimeler';
     if (m.id === 'gunluk') { const q = save.daily[String(D.dailySeed(new Date()))]; return q ? `bugün: ${q.score.toLocaleString('tr-TR')} puan` : m.desc; }
@@ -1470,7 +1477,9 @@ function menuCiz() {
   const x = k.yan ? pay.l + (EW - pay.l - pay.s) * 0.33 : k.x, ust = k.yan ? k.u + 52 : k.u + kis(EH * 0.2, 110, 230);
   const bx = k.yan ? (pay.l + x) / 2 : k.orta, by = k.yan ? EH * 0.44 : k.u + (ust - k.u) * 0.5, bp = k.yan ? Math.min(74 * UB, (x - pay.l) * 0.26) : Math.min(78 * UB, EW * 0.19);
   drawTitle(by, bp, bx); if (k.yan || by + bp * 0.8 + 14 * UB < ust) tYaz('yaz · vur · dağıt', bx, by + bp * 0.8, yz(16 * UB), PAL.lacivert, 'center');
-  dizi(l.length, x, ust, k.s - x, k.a - ust, k.yan ? 2 : 1, 74 * UB, (i, a, b, w, h) => kutu(a, b, w, h, buyuk(soz(l[i])), () => startMode(l[i].id), { alt: alt(l[i]), ana: i === 0 }));
+  const cols = k.yan ? 2 : 1, sat = Math.ceil(l.length / cols), g = 9 * UB, ag = 15 * UB, en = k.s - x, boy = k.a - ust, kh = Math.min(62 * UB, (boy - ag - g * (sat - 1)) / (sat + 1.45)), ah = kh * 1.45, alan = sat * kh + g * (sat - 1), y0 = ust + Math.max(0, (boy - ah - ag - alan) / 2);
+  oynaKutu(x, y0, en, ah, buyuk(soz(MENU[0])), alt(MENU[0]), () => startMode('sefer'));
+  dizi(l.length, x, y0 + ah + ag, en, alan, cols, kh, (i, a, b, w, h) => kutu(a, b, w, h, buyuk(soz(l[i])), () => startMode(l[i].id), { alt: alt(l[i]), sakin: 1 }));
 }
 function ayarCiz() {
   const k = ic(), l = ayarlar(), ust = k.u + 62 * UB; baslik('Ayarlar', k.orta, k.u + 28 * UB, 34 * UB, EW * 0.5);

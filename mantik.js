@@ -279,6 +279,7 @@ class Game {
     this.boss = null;
     this.minionT = 0;
     this.waveMisses = 0;
+    this.waveHurt = false;     // bu dalgada can gitti mi
     this.waveTime = 0;
     this.foldMiss = 0;
     this.duz = false;      // dokunmatik: Türkçe harfin yerine düz harf de geçer (tam eşleşme önce)
@@ -351,6 +352,7 @@ class Game {
     this.queue = [];
     this.spawnT = 1.8;         // dalga basligi okunurken ekran bos kalsin
     this.waveMisses = 0;
+    this.waveHurt = false;
     this.waveTime = 0;
     this.forgive = (this.upgrades.kalkan ? 1 : 0) + this.silgi;
     for (let i = 0; i < this.spec.count; i++) this.queue.push(this.pickKind(this.spec.kinds));
@@ -448,6 +450,7 @@ class Game {
   }
 
   hurt(t) {
+    this.waveHurt = true;
     if (this.yedek > 0 && (t === this.boss || this.lives <= 1)) {   // yedek sayfa: bir kez, sayfa temizlenir ve bir canla sürer
       this.yedek--; this.lives = 1; this.combo = 0; this.link = null; this.chain = 0; this.lock = null;
       this.targets.slice().forEach(x => { if (x !== this.boss) this.remove(x); }); if (this.boss) this.boss.y = this.A.patron;
@@ -468,7 +471,7 @@ class Game {
   }
 
   endWave() {
-    if (this.waveMisses === 0 && this.spec.count > 0) {
+    if (this.waveMisses === 0 && !this.waveHurt && this.spec.count > 0) {
       const bonus = 200 * this.wave;
       this.score += bonus;
       this.events.push({ t: 'clean', bonus });

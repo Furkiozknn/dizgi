@@ -30,7 +30,7 @@ Bilgisayarda Türkçe klavye gerekir (ç ğ ı ö ş ü). Klavyende bu harfler y
 
 ## Modlar
 
-- **Sefer:** 10 dalga, sonunda atasözü patron. 3. dalgadan sonra kaybedersen kaldığın dalgadan sürdürebilirsin (rekora sayılmaz).
+- **Oyna (sefer):** 10 dalga, sonunda atasözü patron. 3. dalgadan sonra kaybedersen kaldığın dalgadan sürdürebilirsin (rekora sayılmaz).
 - **Sonsuz:** dalgalar bitmez, hız artar.
 - **Günlük:** o gün herkese aynı kelimeler; sonucu metin olarak kopyalayıp paylaşabilirsin.
 - **Düello:** iki kişi sırayla, aynı dalgalar; sonuçlar yan yana.
@@ -80,6 +80,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.15.0`: ana menüde en üstte tek büyük Oyna düğmesi var, öteki kipler ve ayarlar altında daha sakin durur; oyna yazmak da sefer yazmak da başlatır. Can giden dalga artık hatasız sayılmaz. Markette ürün alınca düğme yerinden oynamaz.
 - `v0.14.1`: en büyük yazı boyunda market başlığındaki sayı kapatma düğmesinin altında kalmaz.
 - `v0.14.0`: telefon ve tablet için oyunun kendi ekran klavyesi: sistem klavyesi açılmaz, iki parmakla yazılır, dik de yan da oynanır; dokunmatikte kelimeler biraz daha yavaş gelir. Yarıda bırakılan oyunun mürekkebi ve rekoru kaydedilir, devam edince üçten geri sayar. Müzik dosyası küçüldü, İngilizcede kalan yazılar çevrildi.
 - `v0.13.0`: market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Altın uç artık parayla değil, seferi bitirince açılır.

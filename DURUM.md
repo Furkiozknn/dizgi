@@ -119,3 +119,6 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## v0.14.1 (23.12.2026)
 - En büyük yazı boyunda market başlığındaki sayı kapatma düğmesinin altında kalmaz.
+
+## v0.15.0 (23.12.2026)
+- Ana menüde en üstte tek büyük Oyna düğmesi var, öteki kipler ve ayarlar altında daha sakin durur; oyna yazmak da sefer yazmak da başlatır. Can giden dalga artık hatasız sayılmaz. Markette ürün alınca düğme yerinden oynamaz.

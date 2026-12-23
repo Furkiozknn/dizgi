@@ -278,6 +278,11 @@ test('son_kelimeyle_kaybedince_galibiyet_sayilmaz', () => {
 test('yedek_sayfa_patronda_da_tutar', () => {
   const g = new D.Game({ seed: 8, ek: { yedek: 1 } }); g.start(10); const b = g.boss; b.y = 640; g.update(1 / 60); ok(g.state === 'wave' && g.boss === b && b.y < 120, 'patron geri donmedi'); b.y = 640; g.update(1 / 60); ok(g.state === 'over', 'bitmedi');
 });
+test('can_giden_dalga_hatasiz_sayilmaz', () => {
+  const bitir = can => { const g = new D.Game({ seed: 3 }); g.start(); g.queue.length = 0; g.targets.length = 0; if (can) g.hurt(g.spawn('normal')); g.drain(); g.endWave(); return g.drain().some(e => e.t === 'clean'); };
+  ok(bitir(false), 'temiz dalga odulsuz kaldi'); ok(!bitir(true), 'can giden dalga hatasiz sayildi');
+  const g = new D.Game({ seed: 3 }); g.start(); g.hurt(g.spawn('normal')); g.startWave(2); ok(!g.waveHurt, 'yeni dalgada sifirlanmadi');
+});
 
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);
