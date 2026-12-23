@@ -65,6 +65,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.11.0`: patlayan kelimeler kâğıda gerçek mürekkep sıçraması bırakır.
 - `v0.10.0`: gerçek kayıt sesler: harfler daktilo tuşu, biten kelime baskı makinesi, yeni dalga satır zili, kaçan kelime yırtılan kâğıt sesi çıkarır.
 - `v0.9.0`: kısa ara sahneler: kelimelerin döküldüğü boş sayfa, ters basılan kelimeler, atasözü patronu ve seferin iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.8.0`: harflerde mekanik tıkırtı, yeni dalga sesi. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
@@ -83,6 +84,8 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 ## Lisans
 
 Kod MIT. Bkz. [LICENSE](LICENSE).
+
+Mürekkep lekesi biçimleri: Kenney, [Splat Pack](https://kenney-assets.itch.io/splat-pack), CC0 (`lekeler.js`).
 
 Müzik: "Sketchbook 2024-09-25", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.
 

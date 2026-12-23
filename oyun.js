@@ -591,14 +591,14 @@ function burst(x, y, n, colors, speed) {
   }
 }
 function ringAt(x, y, c, r) { rings.push({ x, y, c, r0: 10, r1: r, life: 0, max: 0.4 }); }
-function stamp(x, y, c, r) {
+const LEKE = (typeof LEKELER === 'undefined' ? [] : LEKELER).map(d => new Path2D(d));   // lekeler.js
+function stamp(x, y, c, r) {   // riso baskı lekesi: soluk düz renk, üstüne azıcık kaymış yarım ton
+  const p = new Path2D(), pembe = c === PAL.pembe;
+  if (LEKE.length) p.addPath(LEKE[Math.random() * LEKE.length | 0], new DOMMatrix().translate(x, y).rotate(Math.random() * 360).scale(r * (0.9 + Math.random() * 0.35) / 57));
+  else p.arc(x, y, r * 0.8, 0, 6.283);
   sctx.save();
-  sctx.globalAlpha = 0.16;
-  sctx.fillStyle = c === PAL.pembe ? DOT_PINK : DOT_BLUE;
-  for (let i = 0; i < 6; i++) {
-    const a = Math.random() * 6.283, d = Math.random() * r * 0.6;
-    sctx.beginPath(); sctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.25 + Math.random() * 0.4), 0, 6.283); sctx.fill();
-  }
+  sctx.globalAlpha = 0.14; sctx.fillStyle = pembe ? PAL.pembe : PAL.lacivert; sctx.fill(p);
+  sctx.globalAlpha = 0.4; sctx.fillStyle = pembe ? DOT_PINK : DOT_BLUE; sctx.translate(3, 2); sctx.fill(p);
   sctx.restore();
 }
 function explode(e) {
@@ -1547,7 +1547,7 @@ if (params.has('ileri')) {         // ?ileri=12 -> acilista 12 sn ileri sar (ekr
   for (let i = 0; i < n; i++) update(1 / 60);
 }
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Work With Sounds / Konrad Gutkowski · Typewriter · commons.wikimedia.org · CC BY 4.0', 'Work With Sounds / Technical Museum of Slovenia · Printing machine Tiegel · commons.wikimedia.org · CC BY 4.0', '_stubb · Typewriter ding · freesound.org · CC0', 'ci · 400 Sounds Pack · ci.itch.io · CC0', 'Mak · Camera Sounds Pack · makvocc.itch.io · CC0'], menude: () => !Sahne.acik && (app.screen === 'menu' || app.screen === 'ayar'),
+Ortak.kur({ adres: 'https://furkiozknn.github.io/dizgi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Work With Sounds / Konrad Gutkowski · Typewriter · commons.wikimedia.org · CC BY 4.0', 'Work With Sounds / Technical Museum of Slovenia · Printing machine Tiegel · commons.wikimedia.org · CC BY 4.0', '_stubb · Typewriter ding · freesound.org · CC0', 'ci · 400 Sounds Pack · ci.itch.io · CC0', 'Mak · Camera Sounds Pack · makvocc.itch.io · CC0', 'Kenney · Splat Pack · kenney-assets.itch.io · CC0'], menude: () => !Sahne.acik && (app.screen === 'menu' || app.screen === 'ayar'),
   paylas: () => !Sahne.acik && app.screen === 'son' && app.endInfo ? shareString() : '' });
 Ortak.degisti = () => { app.menuTyped = ''; app.menuSel = 0; };
 requestAnimationFrame(frame);

@@ -86,3 +86,9 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## v0.10.0 (23.12.2026)
 - Gerçek kayıt sesler: harfler daktilo tuşu, biten kelime baskı makinesi, yeni dalga satır zili, kaçan kelime yırtılan kâğıt sesi çıkarır.
+
+## Mürekkep lekeleri
+- `lekeler.js`: 11 leke biçimi (Kenney, Splat Pack, CC0), `oyun.js` içinde `LEKE` ve `stamp`. Dosya gelmezse daire basılır.
+
+## v0.11.0 (23.12.2026)
+- Patlayan kelimeler kâğıda gerçek mürekkep sıçraması bırakır.
