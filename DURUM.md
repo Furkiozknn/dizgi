@@ -110,3 +110,12 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 
 ## v0.14.0 (23.12.2026)
 - Telefon ve tablet için oyunun kendi ekran klavyesi: sistem klavyesi açılmaz, iki parmakla yazılır, dik de yan da oynanır; dokunmatikte kelimeler biraz daha yavaş gelir. Yarıda bırakılan oyunun mürekkebi ve rekoru kaydedilir, devam edince üçten geri sayar. Müzik dosyası küçüldü, İngilizcede kalan yazılar çevrildi.
+
+## Android paketi (23.12.2026)
+- Paket adı `io.github.furkiozknn.dizgi`, v0.14.1, sürüm kodu 1. Kaynak bu deponun dışında, `D:\Claude Code\android` klasöründe; oyun dosyaları buradan kopyalanır. Kancalar: `Ortak.geri()`, `Ortak.oyunda`, `window.GIZLILIK`, `__durum()`, `__ses()`, `__kutular()`.
+- Tablet (Galaxy Tab A7, Android 12) denemesinde dönme bölümü gerçek bir hata buldu: yandan dike dönünce sayfa küçük kalıyordu, `minimum-scale=1` ile düzeldi. Düzeltilmiş paketle dönme, geri tuşu, çentik, yazı boyu ve İngilizce bölümleri 20/20. 20 dakikada 60 kare, 26,5 derece, bellek 118 MB, dışarı giden istek yok.
+- Boyut: APK 2,2 MB, AAB 2,8 MB. Web paketi 2,9 MB'den 1,3 MB'ye indi (`muzik` yeniden sıkıştırıldı).
+- Elde denenemeyen: gelen arama, dar ve çentikli gerçek telefon, kulaklık çıkınca ses.
+
+## v0.14.1 (23.12.2026)
+- En büyük yazı boyunda market başlığındaki sayı kapatma düğmesinin altında kalmaz.
