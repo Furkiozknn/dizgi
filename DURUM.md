@@ -123,6 +123,10 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 ## v0.15.0 (23.12.2026)
 - Ana menüde en üstte tek büyük Oyna düğmesi var, öteki kipler ve ayarlar altında daha sakin durur; oyna yazmak da sefer yazmak da başlatır. Can giden dalga artık hatasız sayılmaz. Markette ürün alınca düğme yerinden oynamaz.
 
+## v0.16.0 (24.12.2026)
+- Marketteki her ürünün artık resmi var. Baskı makinesinin, harf çekmecesinin, kelime paketlerinin, mürekkeplerin ve kâğıtların ne yaptığı okumadan anlaşılır; kilit, kademe ve stok resmin üstünde görünür.
+- Yayınlanmadı, hazır bekliyor (GitHub, itch.io ve Google Play). Resimler `market/`; üreten: `D:\Claude Code\yayin\araclar\market-gorsel.mjs`. Ürün, fiyat ve kural aynı.
+
 ## Sonraki güncelleme (liste, 24.12.2026)
 
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
