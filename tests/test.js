@@ -284,5 +284,23 @@ test('can_giden_dalga_hatasiz_sayilmaz', () => {
   const g = new D.Game({ seed: 3 }); g.start(); g.hurt(g.spawn('normal')); g.startWave(2); ok(!g.waveHurt, 'yeni dalgada sifirlanmadi');
 });
 
+test('ilk_dalgalar_hizli_yazana_dolu_gelir_sonrakiler_ayni', () => {
+  // her kelimeyi ekrana girer girmez bitiren oyuncu: ekranda aynı anda en çok kaç kelime olduğu ve dalganın süresi
+  const oyna = (mode, dalga, bekle) => {
+    const g = new D.Game({ mode, seed: 21 }); g.start(); if (dalga > 1) g.startWave(dalga);
+    let sn = 0, cok = 0, son = 0;
+    for (; g.state === 'wave' && sn < 200; sn += 1 / 60) {
+      g.update(1 / 60); cok = Math.max(cok, g.targets.length); const t = g.targets.find(x => x.y > (bekle ? 300 : 10));
+      if (t && sn - son > 0.7) { son = sn; let n = 0; while (g.targets.includes(t) && n++ < 40) { g.lock = t; g.key(t.next); } }
+    }
+    return { sn, cok, dogan: g.words };
+  };
+  for (const d of [1, 2, 3]) { const s = oyna('sefer', d), gun = oyna('gunluk', d); ok(s.dogan === gun.dogan && s.sn < gun.sn * 0.75 && s.cok >= 2 && s.cok <= 4, d + '. dalga ' + JSON.stringify([s, gun])); }
+  for (const d of [4, 6, 8]) { const s = oyna('sefer', d), gun = oyna('gunluk', d); ok(Math.abs(s.sn - gun.sn) < 1e-9, d + '. dalga degisti'); }
+  const kisa = m => { const g = new D.Game({ mode: m, seed: 21, dokun: true, alan: { w: 1050, h: 259, x: 525, y: 209, hiz: 0.28, patron: 48, sinir: 113, yarim: 62, dar: true } }); g.start(); while (!g.targets.length) g.update(1 / 60); return g.targets[0].y; };
+  ok(kisa('sefer') > 10 && kisa('gunluk') < -20, 'kisa ekranda ilk kelime ' + kisa('sefer') + ' ' + kisa('gunluk'));
+  const y = oyna('sefer', 2, true), yg = oyna('gunluk', 2, true); ok(Math.abs(y.sn - yg.sn) < 1.5, 'yavas yazana hizlandi ' + y.sn + ' ' + yg.sn);
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);
