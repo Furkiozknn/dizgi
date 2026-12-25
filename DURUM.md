@@ -77,7 +77,7 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 ## v0.8.0 (23.12.2026)
 - Harflerde mekanik tıkırtı, yeni dalga sesi. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 
-## Ara sahneler (23.12.2026, yayınlanmadı)
+## Ara sahneler (23.12.2026, yayında)
 - `sahne.js` (ortak modül; bant, alt yazı, geçme) ve `oyun.js`deki "ara sahneler" bölümü. Giriş ilk sefer ya da sonsuzda bir kez (yeniden: menüde "hikâye"); 5. dalgadan (ters kelimeler) ve 10. dalgadan (patron) hemen önce birer kez geçiş; sefer her tamamlandığında ve sayfa ilk kez dolduğunda sonuç ekranından önce kapanış. Günlük, düello ve eşlide sahne yok. Kayıt `fo_sahne_dizgi_*`, deneme kancası `window.__sahne`.
 - Sahne kendi boş oyunuyla çizilir (`sahneAc`): puan, süre ve dalga donuk bekler. Sahneyi geçen harf oyuna yazılmaz.
 
@@ -132,7 +132,7 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 ## v0.16.1 (25.12.2026)
 - Patronun cümlesini yarıda bırakınca boşlukla geri dönebilirsin, artık yenilemez hâle gelmez. İkinci Kalkan da bir yanlışı bağışlar, oyun sonu iki kez yazılmaz, ayarlarda Enter hata vermez. Ses kapalıyken efektler bellekte birikmez.
 
-## Canlı ilk dalgalar (25.12.2026, yayınlanmadı)
+## Canlı ilk dalgalar (25.12.2026, v0.16.2 ile yayında)
 - Sefer ve sonsuzun ilk üç dalgasında kelime aralığı oyuncuya uyar (`canli`, `tez`, `CANLI_DALGA`, `TEZ_SINIR`): kelimeyi ekranın üst bölümünde bitirene ekranda üç kelime tutulur, yavaş yazana eski aralık kalır. İlk dalga herkese iki kelimeyle açılır. Kelime sayısı, hız ve 4. dalgadan sonrası aynı; günlük, düello, eşli ve rahat tempo değişmedi. Yan tutulan telefonda kelime üst kenardan ağır ağır girmek yerine okunur yerde belirir.
 - Ölçüm (dakikada 60 kelime yazan model): ilk üç dalgada ekranın boş kaldığı süre %71, %61, %46 yerine %32, %22, %16; yan tutulan telefonda %80, %72, %63 yerine %15, %25, %32.
 
