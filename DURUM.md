@@ -129,6 +129,9 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 - Marketteki her ürünün artık resmi var. Baskı makinesinin, harf çekmecesinin, kelime paketlerinin, mürekkeplerin ve kâğıtların ne yaptığı okumadan anlaşılır; kilit, kademe ve stok resmin üstünde görünür.
 - GitHub ve itch.io'da yayında (24.12.2026), Google Play'e yüklenmedi. Resimler `market/`; üreten: `D:\Claude Code\yayin\araclar\market-gorsel.mjs`. Ürün, fiyat ve kural aynı.
 
+## v0.16.1 (25.12.2026)
+- Patronun cümlesini yarıda bırakınca boşlukla geri dönebilirsin, artık yenilemez hâle gelmez. İkinci Kalkan da bir yanlışı bağışlar, oyun sonu iki kez yazılmaz, ayarlarda Enter hata vermez. Ses kapalıyken efektler bellekte birikmez.
+
 ## Sonraki güncelleme (liste, 24.12.2026)
 
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
