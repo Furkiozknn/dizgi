@@ -1571,7 +1571,7 @@ function tamCiz() {
     const orta = ic().orta, ph = alt - UST, b = app.banner, en = EW - pay.l - pay.s;
     if (g.link && !app.paused && g.state === 'wave') { const L = g.en ? g.link.toUpperCase() : D.trUpper(g.link); tYaz(`zincir ×${g.chain}`, pay.l + 9 * u, alt - 32 * u, yz(13 * u), PAL.turkuaz); tYaz(`sıradaki harf ${L}`, pay.l + 9 * u, alt - 14 * u, yz(13 * u), PAL.turkuaz); }
     if (g.donuk > 0) tYaz(`Kum saati: ${Math.ceil(g.donuk)}`, EW - pay.s - 9 * u, alt - 14 * u, yz(14 * u), PAL.turkuaz, 'right');
-    if (g.wave === 1 && g.correct < 12 && g.state === 'wave') { if (kisaEkran()) tYaz('İlk harfi yaz, kelimeyi bitir', pay.l + 12, alt - 16, yz(14), PAL.soluk); else tYaz('İlk harfi yaz, kelimeyi bitir', orta, UST + ph * 0.6, yz(15 * u), PAL.soluk, 'center'); }
+    if (g.wave === 1 && g.correct < 12 && g.state === 'wave') { if (kisaEkran()) { if (!g.link) tYaz('İlk harfi yaz, kelimeyi bitir', pay.l + 12, alt - 16, yz(14), PAL.soluk); } else tYaz('İlk harfi yaz, kelimeyi bitir', orta, UST + ph * 0.6, yz(15 * u), PAL.soluk, 'center'); }
     if (b && g.state === 'wave') {
       const a = b.t < 0.25 ? b.t / 0.25 : b.t > 2.1 ? Math.max(0, (2.6 - b.t) / 0.5) : 1, h = Math.min(104 * u, ph * 0.56), y = UST + ph * 0.42 - h / 2; ctx.save(); ctx.globalAlpha = a * 0.94; ctx.fillStyle = PAL.kart; ctx.fillRect(0, y, EW, h); ctx.fillStyle = PAL.murekkep; ctx.fillRect(0, y, EW, 3); ctx.fillRect(0, y + h - 3, EW, 3); ctx.restore();
       if (a > 0.6) { baslik(b.title, orta, y + h * 0.33, 32 * u, en - 40); bolum(b.sub || '', orta, y + h * 0.63, en - 30, 15 * u, PAL.lacivert); }

@@ -132,6 +132,10 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 ## v0.16.1 (25.12.2026)
 - Patronun cümlesini yarıda bırakınca boşlukla geri dönebilirsin, artık yenilemez hâle gelmez. İkinci Kalkan da bir yanlışı bağışlar, oyun sonu iki kez yazılmaz, ayarlarda Enter hata vermez. Ses kapalıyken efektler bellekte birikmez.
 
+## Canlı ilk dalgalar (25.12.2026, yayınlanmadı)
+- Sefer ve sonsuzun ilk üç dalgasında kelime aralığı oyuncuya uyar (`canli`, `tez`, `CANLI_DALGA`, `TEZ_SINIR`): kelimeyi ekranın üst bölümünde bitirene ekranda üç kelime tutulur, yavaş yazana eski aralık kalır. İlk dalga herkese iki kelimeyle açılır. Kelime sayısı, hız ve 4. dalgadan sonrası aynı; günlük, düello, eşli ve rahat tempo değişmedi. Yan tutulan telefonda kelime üst kenardan ağır ağır girmek yerine okunur yerde belirir.
+- Ölçüm (dakikada 60 kelime yazan model): ilk üç dalgada ekranın boş kaldığı süre %71, %61, %46 yerine %32, %22, %16; yan tutulan telefonda %80, %72, %63 yerine %15, %25, %32.
+
 ## Sonraki güncelleme (liste, 24.12.2026)
 
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
@@ -139,5 +143,5 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 - Telefon, dik (360 geniş): ekran tuşları 25 piksel; gerçek parmakla denenmeli.
 - İlk kısa tur 4-6 mürekkep, en ucuz ürün 40. Market ilk açılışta 17 karttan 15'i kilitli ve kırmızı yazılı: sönük gri olsun, uzak kademeler "sonra" başlığında toplansın.
 - Seri, zincir ve topun altındaki pembe yay ilk göründüğünde tek cümleyle anlatılsın.
-- Hatasız dalgada tempo ustaya uysun; ilk dalgada ekranda 2-3 kelime olsun.
+- 4. dalgadan sonra da tempo ustaya uysun (hızlı yazanda 4. ve 5. dalganın yarısı boş).
 - Altın kâğıda desen; "koleksiyon x/17" sayacı.

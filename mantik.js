@@ -8,6 +8,7 @@ const RELAX_SPEED = 0.72, RELAX_GAP = 1.4;   // "rahat tempo" ayari
 const PLAYER = { x: 640, y: 664 };
 // oyun alanı: masaüstünde 1280x720. Telefon ve tablette görünüm kendi alanını verir: dar olur, hız yolun boyuna göre ölçeklenir (varış süresi aynı kalır)
 const ALAN = { w: W, h: H, x: PLAYER.x, y: PLAYER.y, hiz: 1, patron: 96, sinir: PLAYER.y - 120, dar: false };
+const CANLI_DALGA = 3, TEZ_SINIR = 0.125;   // ilk dalgaların canlılığı: kaç dalga, kelime ekranın ne kadarında biterse hızlı sayılır
 const DOK_HIZ = 0.85, DOK_ARA = 1.18;   // ekran klavyesiyle yazmak yavaştır: kelimeler biraz yavaş ve seyrek gelir
 const HURT_DIST = 64;            // hedef oyuncuya bu kadar yaklasinca can gider
 
@@ -284,6 +285,7 @@ class Game {
     this.foldMiss = 0;
     this.duz = false;      // dokunmatik: Türkçe harfin yerine düz harf de geçer (tam eşleşme önce)
     this.spec = null;
+    this.tez = 0;              // art arda ekranın üst bölümünde biten kelime (ilk dalgaların temposu)
     this.used = new Set();
     this.link = null;          // kelime zinciri: son biten kelimenin son harfi (ğ → g)
     this.chain = 0; this.bestChain = 0; this.linkPos = null;
@@ -338,6 +340,9 @@ class Game {
     for (const k in kinds) { v -= kinds[k]; if (v <= 0) return k; }
     return 'normal';
   }
+
+  // yalnız sefer ve sonsuzun ilk üç dalgası; günlük ve düello herkese aynı aralıkla gelir, eşli rahat kalır
+  canli() { return this.wave <= CANLI_DALGA && (this.mode === 'sefer' || this.mode === 'sonsuz') && !this.relaxed; }
 
   // --- akis
   // from > 1: seferi kaldigi dalgadan surdurme (rekora sayilmaz, gorunum tarafi isaretler)
@@ -394,11 +399,15 @@ class Game {
     if (this.donuk > 0) { this.donuk = Math.max(0, this.donuk - dt); return; }   // kum saati: kelimeler durur, yazmak sürer
     // dogma
     this.spawnT -= dt;
+    // ilk dalgalar oyuncuya uyar: hızlı yazana ekranda en az üç kelime tutulur, yavaş yazana eski aralık kalır
+    const az = this.canli() ? (this.tez >= 2 ? 3 : this.tez || this.wave === 1 ? 2 : 1) : 0;
+    if (this.queue.length && this.targets.length < az && this.spawnT > 0.35 && this.waveTime > 1.2) this.spawnT = 0.35;
     // ekran bosaldiysa siradakini bekletme: hizli yazan bos beklemesin
     this.waveTime += dt;
     if (this.queue.length && this.targets.length === 0 && this.spawnT > 0.5 && this.waveTime > 2.5) this.spawnT = 0.5;
     if (this.queue.length && this.spawnT <= 0) {
-      this.spawn(this.queue.shift());
+      const seyrek = this.targets.length < az, yeni = this.spawn(this.queue.shift());
+      if (seyrek && this.A.hiz < 0.5) yeni.y = 14;   // yan tutulan telefonda üst kenardan girmek beş saniye sürüyordu: okunur yerde belirir
       this.spawnT = this.spec.gap * this.r.range(0.8, 1.2);
     }
     if (this.boss) {
@@ -569,6 +578,7 @@ class Game {
     this.words += 1;
     this.lock = null;
     this.remove(t);
+    this.tez = t.y < 10 + this.A.y * TEZ_SINIR ? this.tez + 1 : 0;
     this.events.push({ t: 'kill', id: t.id, x: t.x, y: t.y, text: t.display, kind: t.kind, from: { x: this.A.x, y: this.A.y } });
     if (t !== this.boss) this.chainUp(t);
     if (t === this.boss) {
