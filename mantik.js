@@ -359,7 +359,7 @@ class Game {
     this.waveMisses = 0;
     this.waveHurt = false;
     this.waveTime = 0;
-    this.forgive = (this.upgrades.kalkan ? 1 : 0) + this.silgi;
+    this.forgive = (this.upgrades.kalkan || 0) + this.silgi;
     for (let i = 0; i < this.spec.count; i++) this.queue.push(this.pickKind(this.spec.kinds));
     if (this.spec.boss) this.spawnBoss();
     this.events.push({ t: 'wave', n, intro: this.spec.intro, boss: !!this.spec.boss });
@@ -420,6 +420,8 @@ class Game {
     // hareket: oyuncuya dogru
     const A = this.A;
     for (const t of this.targets.slice()) {
+      if (this.state !== 'wave') break;
+      if (!this.targets.includes(t)) continue;   // ayni karede ikinci kelime bitmis oyunu bir daha bitirmesin
       t.age += dt;
       const dx = A.x - t.x, dy = A.y - t.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -521,7 +523,7 @@ class Game {
     const altCh = alt ? this.norm(trLower(alt)) : null;
     if (this.state === 'break') return this.typeChoice(ch);
     if (this.state !== 'wave') return false;
-    if (ch === ' ' && !(this.lock && this.lock.next === ' ')) return false;   // bosluk yalniz cumlede
+    if (ch === ' ' && !(this.lock ? this.lock.next === ' ' : this.targets.some(t => t.next === ' '))) return false;   // bosluk yalniz cumlede; kilit birakildiysa cumleye boslukla da donulur
     const match = c => t => t.next === c;
     if (!this.lock) {
       let cands = this.targets.filter(match(ch));

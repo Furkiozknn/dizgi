@@ -129,6 +129,9 @@ Günlük meydan okumada da sunucuya sonuç metni ve tuş kaydı gönderilir. Sun
 - Marketteki her ürünün artık resmi var. Baskı makinesinin, harf çekmecesinin, kelime paketlerinin, mürekkeplerin ve kâğıtların ne yaptığı okumadan anlaşılır; kilit, kademe ve stok resmin üstünde görünür.
 - GitHub ve itch.io'da yayında (24.12.2026), Google Play'e yüklenmedi. Resimler `market/`; üreten: `D:\Claude Code\yayin\araclar\market-gorsel.mjs`. Ürün, fiyat ve kural aynı.
 
+## v0.16.1 (25.12.2026)
+- Patronun cümlesini yarıda bırakınca boşlukla geri dönebilirsin, artık yenilemez hâle gelmez. İkinci Kalkan da bir yanlışı bağışlar, oyun sonu iki kez yazılmaz, ayarlarda Enter hata vermez. Ses kapalıyken efektler bellekte birikmez.
+
 ## Canlı ilk dalgalar (25.12.2026, yayınlanmadı)
 - Sefer ve sonsuzun ilk üç dalgasında kelime aralığı oyuncuya uyar (`canli`, `tez`, `CANLI_DALGA`, `TEZ_SINIR`): kelimeyi ekranın üst bölümünde bitirene ekranda üç kelime tutulur, yavaş yazana eski aralık kalır. İlk dalga herkese iki kelimeyle açılır. Kelime sayısı, hız ve 4. dalgadan sonrası aynı; günlük, düello, eşli ve rahat tempo değişmedi. Yan tutulan telefonda kelime üst kenardan ağır ağır girmek yerine okunur yerde belirir.
 - Ölçüm (dakikada 60 kelime yazan model): ilk üç dalgada ekranın boş kaldığı süre %71, %61, %46 yerine %32, %22, %16; yan tutulan telefonda %80, %72, %63 yerine %15, %25, %32.

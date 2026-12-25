@@ -185,7 +185,9 @@ const Audio = (() => {
     g.gain.linearRampToValueAtTime(peak, t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
   }
+  const sessiz = () => !save.settings.ses && !save.settings.muzik;   // ses askıdayken efektler birikmesin
   function noise(t, dur, freq, q, peak, type, out) {
+    if (sessiz()) return null;
     const s = ac.createBufferSource(); s.buffer = noiseBuf;
     s.playbackRate.value = 0.8 + Math.random() * 0.4;
     const f = ac.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
@@ -195,6 +197,7 @@ const Audio = (() => {
     return f;
   }
   function tone(t, type, f0, f1, dur, peak, out) {
+    if (sessiz()) return;
     const o = ac.createOscillator(); o.type = type;
     o.frequency.setValueAtTime(f0, t);
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1, 20), t + dur);
@@ -204,7 +207,7 @@ const Audio = (() => {
   }
   const kayit = {}; let sonTik = 0;
   function kayitCal(ad, t, v, hiz) {
-    const b = kayit[ad]; if (!b) return false;
+    const b = kayit[ad]; if (!b) return false; if (sessiz()) return true;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = hiz; g.gain.value = v;
     s.connect(g); g.connect(sfx); s.start(t); return true;
   }
@@ -232,7 +235,7 @@ const Audio = (() => {
       if (!ac) return; const t = ac.currentTime;
       const k = kayitCal('baski' + (Math.random() < 0.5 ? 1 : 2), t, 0.42, 1.15 + Math.random() * 0.2);   // kelime bitince baskı iner
       const f = noise(t, 0.22, 3800, 0.7, k ? 0.2 : 0.5, 'lowpass');
-      f.frequency.exponentialRampToValueAtTime(300, t + 0.2);
+      if (f) f.frequency.exponentialRampToValueAtTime(300, t + 0.2);
       tone(t, 'sine', 160, 55, 0.16, 0.45);
       const base = 523 * semis(PENTA[Math.min(7, Math.floor(combo / 8))]);
       tone(t + 0.01, 'triangle', base, base, 0.12, 0.08);
@@ -260,7 +263,7 @@ const Audio = (() => {
     boss() {
       if (!ac) return; const t = ac.currentTime;
       tone(t, 'sine', 90, 30, 0.8, 0.7); kayitCal('baski1', t, 0.55, 0.6);
-      const f = noise(t, 0.7, 5000, 0.5, 0.6, 'lowpass'); f.frequency.exponentialRampToValueAtTime(200, t + 0.7);
+      const f = noise(t, 0.7, 5000, 0.5, 0.6, 'lowpass'); if (f) f.frequency.exponentialRampToValueAtTime(200, t + 0.7);
       [0, 4, 7, 11, 14].forEach((s, i) => tone(t + 0.1 + i * 0.07, 'triangle', 392 * semis(s), 392 * semis(s), 0.3, 0.06));
     },
     link(n) { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 2; i++) tone(t + i * 0.07, 'triangle', 392 * semis(Math.min(n, 10) * 2 + i * 5), 392 * semis(Math.min(n, 10) * 2 + i * 5), 0.18, 0.12); },
@@ -334,7 +337,8 @@ function newGame(mode, seed, from) {
 }
 
 // kendi kelime listesi: Ayarlar › liste
-function kendiListe() { const l = save.listeAcik ? D.listeOku(save.liste) : []; return l.length >= D.LISTE_EN_AZ ? l : null; }
+let listeMetni = null, listeSozleri = [];   // menü her karede sorar; metin değişmedikçe yeniden okunmaz
+function kendiListe() { if (save.listeAcik && save.liste !== listeMetni) { listeMetni = save.liste; listeSozleri = D.listeOku(listeMetni); } const l = save.listeAcik ? listeSozleri : []; return l.length >= D.LISTE_EN_AZ ? l : null; }
 const rekorAdi = mode => mode !== 'gunluk' && kendiListe() ? mode + '_liste' : mode;   // kendi listenin rekoru ayrı tutulur
 const listeEl = document.getElementById('liste'), listeYazi = document.getElementById('listeYazi');
 let listeAcikMi = false;
@@ -367,7 +371,7 @@ function startMode(mode) {
   } else if (mode === 'market') {
     app.menuTyped = ''; Market.ac();
   } else if (mode === 'ayar') {
-    app.screen = 'ayar'; app.menuTyped = '';
+    app.screen = 'ayar'; app.menuSel = 0; app.menuTyped = '';
   } else if (mode === 'hikaye') {
     girisSahnesi(() => { });
   } else {
@@ -413,7 +417,7 @@ function menuMatch(items, ch) {   // ortak "yazarak sec" mantigi; tamamlanan oge
   return null;
 }
 function toggleSetting(id) {
-  if (id === 'geri') { app.screen = 'menu'; Audio.ui(); return; }
+  if (id === 'geri') { app.screen = 'menu'; app.menuSel = 0; Audio.ui(); return; }
   if (id === 'liste') { listeAc(); return; }
   save.settings[id] = !save.settings[id];
   persist(); Audio.apply(); Audio.ui();
