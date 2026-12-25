@@ -80,6 +80,7 @@ Testler: `node tests/test.js`. Otomatik oyuncu profilleri: `node tools/profiller
 
 ## Sürüm
 
+- `v0.16.2`: ilk üç dalga yazma hızına uyar. Hızlı yazan artık boş ekrana bakıp beklemez, yavaş yazana eskisi gibi gelir. Yan tutulan telefonda kelimeler ekranın dışından ağır ağır girmek yerine okunacak yerde belirir. Günlük sınav, düello ve eşli oyun aynı.
 - `v0.16.1`: patronun cümlesini yarıda bırakınca boşlukla geri dönebilirsin, artık yenilemez hâle gelmez. İkinci Kalkan da bir yanlışı bağışlar, oyun sonu iki kez yazılmaz, ayarlarda Enter hata vermez. Ses kapalıyken efektler bellekte birikmez.
 - `v0.16.0`: marketteki her ürünün artık resmi var. Baskı makinesinin, harf çekmecesinin, kelime paketlerinin, mürekkeplerin ve kâğıtların ne yaptığı okumadan anlaşılır; kilit, kademe ve stok resmin üstünde görünür.
 - `v0.15.0`: ana menüde en üstte tek büyük Oyna düğmesi var, öteki kipler ve ayarlar altında daha sakin durur; oyna yazmak da sefer yazmak da başlatır. Can giden dalga artık hatasız sayılmaz. Markette ürün alınca düğme yerinden oynamaz.
