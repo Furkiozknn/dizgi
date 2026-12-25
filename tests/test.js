@@ -262,6 +262,11 @@ test('dokunmatik_duz_harf', () => {
   for (const c of 'cig') g.key(c); ok(sec === 'x', 'secim duz harfle');
 });
 
+test('patron_kilidi_birakilinca_boslukla_donulur', () => {
+  const g = new D.Game({ seed: 5 }); g.start(10); g.update(1 / 60); const b = g.boss;
+  while (b.next !== ' ') g.key(b.next); g.unlock();
+  ok(g.key(' ') && g.lock === b, 'cumledeki bosluga donulemedi'); g.unlock(); const n = b.typed; ok(b.next !== ' ' && !g.key(' ') && b.typed === n, 'bosluk yersiz sayildi');
+});
 test('market_donanimi', () => {
   const sade = new D.Game({ seed: 5 }), g = new D.Game({ seed: 5, ek: { can: 2, yavas: 0.12, silgi: 2, roket: 1, kum: 1, yedek: 1 } }); sade.start(); g.start();
   ok(sade.lives === 3 && g.lives === 5 && g.rockets === 1 && sade.rockets === 0, 'can ya da roket'); ok(Math.abs(g.speedMul() - 0.88) < 1e-9 && sade.speedMul() === 1, 'hiz');
